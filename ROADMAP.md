@@ -1,0 +1,135 @@
+# Curling Shot Planner — Roadmap
+
+An interactive web app: set up stones in the house, describe the outcome you want, and the app searches for the shot (speed, aim, spin) that produces it, then animates it. Paired with a 5–10 page paper.
+
+---
+
+## 1. Architecture decisions
+
+| Layer | Choice | Why |
+|---|---|---|
+| UI | **Vite + React + TypeScript**, Canvas 2D rendering, Zustand for state, Tailwind for styling | Fast dev loop, simple state, canvas is plenty for ≤16 circles at 60 fps |
+| Physics + optimizer | **TypeScript**, as a pure package with no DOM, run in a **Web Worker** | One language end to end, runs in the browser, so no server is needed and hosting is free. The worker keeps the UI responsive during search. |
+| Escape hatch | Rust → WASM for the inner sim loop | Only if profiling shows TypeScript is too slow. It probably won't be: one shot takes about 15 s of sim time, and at a 1–2 ms step that's about 10k cheap steps. |
+| Analysis / paper figures | **Python** (Jupyter, numpy/scipy/pandas/matplotlib) | Calibration fits, Monte Carlo stats and plots for the paper. Python reads JSON/CSV produced by running the TS engine from a Node CLI, so the physics lives in one place only. |
+| Hosting | **Netlify** (static site), GitHub repo, deploy previews on PRs | Free; the Vite build output is just static files |
+| Tests | **Vitest** (engine + UI logic), GitHub Actions CI | Physics regressions are easy to introduce silently |
+
+### Repo layout (monorepo, npm workspaces)
+
+```
+/engine      TS package: sheet geometry, stone model, simulator, collisions, optimizer
+/app         Vite + React UI; imports /engine, runs it in a Web Worker
+/cli         Node scripts that run the engine in batch and write JSON/CSV for analysis
+/analysis    Python notebooks: calibration, Monte Carlo, figures
+/paper       Write-up (LaTeX or Markdown → PDF), figures exported from /analysis
+```
+
+---
+
+## 2. Phases
+
+### Phase 0: Setup (≈ 0.5 day)
+- [ ] Init git repo + GitHub, npm workspaces, TS config, ESLint/Prettier
+- [ ] Scaffold `/app` with Vite React-TS; scaffold `/engine` with Vitest
+- [ ] Netlify site connected to the repo, so the "hello world" deploys on day 1 (`netlify.toml`: build `npm run build -w app`, publish `app/dist`)
+- [ ] GitHub Actions: typecheck + test on PR
+
+### Phase 1: Sheet & stone model (≈ 1 day)
+- [ ] Coordinate system: x = across the sheet, y = down the sheet, origin at the button (tee center); meters, seconds, kg
+- [ ] Sheet geometry from WCF rules: house rings (12 ft / 8 ft / 4 ft / button radii), tee line, hog line, back line, side lines, release point
+- [ ] Stone constants: radius ≈ 0.145 m, mass ≈ 19 kg (look up the exact WCF numbers and cite them)
+- [ ] Game-state types: `Stone {id, team, pos, vel, ω}`, `Sheet`, `Shot {v0, angle, spin}`
+
+### Phase 2: Physics engine (≈ 3–4 days; the core of the project)
+- [ ] **Translational friction:** constant deceleration μg (μ ≈ 0.01, to be calibrated)
+- [ ] **Curl model:** lateral acceleration perpendicular to velocity, sign from spin direction, growing as the stone slows. Start with a simple empirical model (a_lat = k·sign(ω)/(|v|+ε)), then optionally implement a published one (e.g. the pivot-slide model of Nyberg et al., or the asymmetric-friction models) and compare them in the paper
+- [ ] **Spin decay:** ω decays with friction; a stone stops rotating roughly when it stops translating
+- [ ] **Integrator:** semi-implicit Euler or RK4, fixed dt with sub-stepping; stop when all stones are under a speed threshold
+- [ ] **Collisions:** circle-circle detection (with sub-step/continuous check for fast hits), impulse response with coefficient of restitution e ≈ 0.8–0.9, optional tangential friction to transfer spin
+- [ ] **Boundaries:** stones that touch the side boards or pass the back line are removed; hog-line rule
+- [ ] **Output:** full trajectory frames (for animation) and final state only (fast mode, for the optimizer)
+- [ ] **Tests:** determinism, momentum conserved in collisions, energy never increases, a straight no-spin shot travels in a straight line, mirror symmetry for opposite spin
+
+### Phase 3: Calibration & validation (≈ 2 days; the main statistics content)
+- [ ] Gather reference numbers from the literature and broadcast/coaching sources, with citations: hog-to-tee time for draw weight (~13–15 s), total curl for a draw (~1–1.5 m), takeout speeds (~2–4 m/s at release), typical hit restitution
+- [ ] Fit μ and the curl coefficient (scipy least squares) to match those targets
+- [ ] If a shot-level dataset is available (WCF/Olympic shot-by-shot records, academic curling datasets — **verify availability early**), use it to sanity-check shot-type difficulty against the simulator
+- [ ] Sensitivity plots: final position vs. v0 / angle (shows how unforgiving draw weight is)
+
+### Phase 4: Target specification + objective functions (≈ 2 days)
+Users need to state what they want. Support a small set of goal types, each mapped to a numeric loss:
+- [ ] **Draw to a spot:** distance from the thrown stone's final position to the clicked target
+- [ ] **Take out stone X:** X must end out of play; tie-break on where the shooter stops (hit-and-stay vs. hit-and-roll)
+- [ ] **Guard:** stop in a region in front of the house
+- [ ] **Raise / tap back stone X to a spot**
+- [ ] **Composite "house state":** e.g. "we're shot rock", "we score 2", "keep stone Y in place" as weighted penalty terms
+- [ ] Constraint penalties: the thrown stone must cross the hog line, must not displace protected stones
+
+### Phase 5: Optimizer (≈ 2–3 days)
+Search space: v0 (continuous), aim angle (continuous), spin ∈ {in-turn, out-turn} (discrete), plus spin rate if we want a third continuous variable.
+- [ ] Run separately for each spin direction
+- [ ] Stage 1, global: coarse grid / Latin hypercube over (v0, angle), using fast final-state sims
+- [ ] Stage 2, local: Nelder-Mead or CMA-ES from the best few seeds
+- [ ] **Robust mode (strong paper angle):** optimize *expected* loss under execution noise (σ_v, σ_angle from published or estimated human error) via Monte Carlo, and report a **success probability** per shot. "Best shot" vs. "safest shot" is a good result to show.
+- [ ] Return the top K distinct shots with success %, so the UI can show alternatives
+- [ ] Run in a Web Worker with progress messages and cancellation; target < 2 s per search
+
+### Phase 6: UI / UX (≈ 4–5 days, overlaps with phases 2–5)
+- [ ] **Layout:** large canvas of the house + the far end of the sheet, side panel for controls, clean minimal theme (ice white / slate, team colors red & yellow)
+- [ ] **Setup mode:** click to place stones, drag to move them, right-click/delete to remove, team toggle, "randomize" (realistic distributions, not uniform), presets of common situations, clear
+- [ ] **Goal mode:** choose a goal type, then click a target spot / pick a stone; visual overlay of the goal
+- [ ] **Solve:** button → progress indicator → list of candidate shots (spin icon, weight label like "draw / hack weight / peel", success %)
+- [ ] **Playback:** animate the chosen shot with real-time / 2× / slow-mo, a scrubber, trajectory trails, and a curl path preview
+- [ ] **Manual mode:** user sets v0 / angle / spin with sliders and throws it themselves (great for demoing and debugging physics)
+- [ ] **Explainability:** heatmap of loss or success probability over (v0, angle) for the chosen spin. It looks good, helps the paper, and shows where the shot is forgiving
+- [ ] Shareable state in the URL (encode stones + goal), so a link reproduces a scenario
+- [ ] Responsive enough for a laptop + tablet; keyboard shortcuts; undo/redo
+
+### Phase 7: Batch experiments for the paper (≈ 2 days)
+- [ ] `/cli` scripts: run thousands of randomized scenarios / noise draws → JSON/CSV
+- [ ] Analyses: success probability by shot type and by house configuration; how much robustness costs (expected outcome of the best-case shot vs. the robust shot); sensitivity of each shot type to speed vs. line error; compare against real-world shot percentages if data is found
+- [ ] Export figures and tables
+
+### Phase 8: Polish, deploy, docs (≈ 1–2 days)
+- [ ] Performance pass (profile the worker; WASM only if needed)
+- [ ] Onboarding hints / a short "how it works" panel in the app
+- [ ] README with screenshots, model explanation, and how to run
+- [ ] Production deploy on Netlify, custom subdomain (`*.netlify.app` is fine)
+- [ ] Short demo GIF/video for the check-in and the paper appendix
+
+### Phase 9: Paper (≈ 3–4 days, start the outline early)
+1. Introduction: curling strategy & shot selection; motivation
+2. Background: physics of curling stones (why stones curl, existing models), prior analytics work
+3. Physics model: equations, assumptions, parameters
+4. Calibration & validation: fitted parameters, comparison to reference numbers, sensitivity plots
+5. Shot optimization: problem formulation, objectives, search method, robust (noise-aware) optimization
+6. Results: case studies (draw, takeout, guard, double), success-probability analysis, best vs. safest shot
+7. The application: architecture, UI screenshots, link
+8. Limitations & future work: ice variability, sweeping (not modeled), 3D effects, human-error estimates
+9. References
+
+---
+
+## 3. Milestones
+
+| Milestone | Contents | Target |
+|---|---|---|
+| M1 | Repo + CI + Netlify "hello world"; sheet renders | End of phase 0–1 |
+| M2 | Manual throw works with friction, curl, collisions; animated | **Before the check-in with Evan** |
+| M3 | Calibrated engine + draw/takeout optimizer working | Check-in or shortly after |
+| M4 | Full goal types, robust mode, polished UI, deployed | ~1 week before paper due |
+| M5 | Batch experiments done, paper submitted | Paper deadline |
+
+## 4. Risks & mitigations
+- **Curl model realism.** Physicists still debate the mechanism. Mitigation: use an empirical model calibrated to observed behavior, and say so explicitly in the paper.
+- **Optimizer stuck in local minima** (e.g. missing a double takeout). Mitigation: global seeding stage + multiple restarts + top-K diverse results.
+- **Not enough "statistics" for the rubric.** Mitigation: Phases 3 and 7 (calibration fits, Monte Carlo success probabilities, sensitivity analysis) are first-class deliverables, not extras.
+- **No real shot-level data.** Mitigation: check data availability in week 1. If none, cite reference values from the literature and broadcast timing.
+- **Scope creep (sweeping, ice maps, multi-shot strategy).** Treat these as stretch goals only.
+
+## 5. Stretch goals
+- Sweeping model (reduces friction/curl over a segment; the optimizer can plan "throw + sweep")
+- Variable ice (per-sheet μ/curl map)
+- Two-shot lookahead / simple end-strategy search
+- Mobile-friendly layout, PWA

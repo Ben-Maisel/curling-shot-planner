@@ -1,0 +1,22 @@
+# Node
+node_modules/
+dist/
+*.log
+.vite/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.ipynb_checkpoints/
+
+# Env / editor / OS
+.env
+.env.*
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Netlify
+.netlify/
