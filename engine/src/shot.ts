@@ -13,11 +13,18 @@ import { vec } from './vec.ts'
  */
 export type Turn = 'cw' | 'ccw'
 
-/** Typical delivered rotation rate: roughly 2–4 full turns over the trip. */
-export const DEFAULT_SPIN_RATE = 1.5 // rad/s
+/**
+ * Typical delivered rotation rate. With the calibrated model a draw to the tee
+ * then makes ~2.4 turns, within the 1–3 reported by Nyberg et al. (2013) and
+ * close to the 2.7 in Jensen & Shegelski's (2004) tracked draw.
+ */
+export const DEFAULT_SPIN_RATE = 1.0 // rad/s
 
 export interface Shot {
-  /** Speed at the near hog line (m/s). Draws are roughly 2–2.4, takeouts 2.5–4. */
+  /**
+   * Speed at the near hog line (m/s). On the default (championship) ice a draw to
+   * the tee is ≈ 1.95 m/s and takeouts (6.5–12 s hog-to-hog) are ≈ 2.2–3.6 m/s.
+   */
   readonly speed: number
   /** Aim angle (rad) from the center line; positive aims toward +x. */
   readonly angle: number

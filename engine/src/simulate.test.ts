@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { speedToStopAt } from './measure.ts'
 import { DEFAULT_PARAMS } from './physics.ts'
 import { HALF_WIDTH, LINES, RELEASE_Y } from './sheet.ts'
 import type { Shot } from './shot.ts'
@@ -9,19 +10,27 @@ import { deg } from './units.ts'
 import { distance, vec } from './vec.ts'
 
 const EMPTY: GameState = { stones: [] }
-const DRAW_SPEED = 2.14 // roughly button weight with the default parameters
+const DRAW_SPEED = speedToStopAt(0) // button weight with the default (calibrated) parameters
 
 const finalOf = (r: ReturnType<typeof simulateShot>) =>
   r.final.stones.find((s) => s.id === r.thrownId)
 
 describe('single stone', () => {
-  it('a stone with no spin goes straight and stops at v²/(2μg)', () => {
-    const v = 2.1
-    const r = simulateShot(EMPTY, { speed: v, angle: 0, turn: 'cw', spinRate: 0 }, 'red')
+  it('with constant friction, a stone with no spin goes straight and stops at v²/(2μg)', () => {
+    const v = 1.9
+    const params = { frictionExponent: 0 }
+    const r = simulateShot(EMPTY, { speed: v, angle: 0, turn: 'cw', spinRate: 0 }, 'red', {
+      params,
+    })
     const s = finalOf(r)!
     const expected = RELEASE_Y + (v * v) / (2 * DEFAULT_PARAMS.mu * DEFAULT_PARAMS.g)
     expect(s.pos.x).toBe(0)
     expect(s.pos.y).toBeCloseTo(expected, 2)
+  })
+
+  it('a stone with no spin goes straight', () => {
+    const r = simulateShot(EMPTY, { speed: DRAW_SPEED, angle: 0, turn: 'cw', spinRate: 0 }, 'red')
+    expect(finalOf(r)!.pos.x).toBe(0)
   })
 
   it('clockwise curls right (+x), counter-clockwise curls left, by mirror-equal amounts', () => {

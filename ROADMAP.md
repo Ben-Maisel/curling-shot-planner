@@ -58,10 +58,13 @@ An interactive web app: set up stones in the house, describe the outcome you wan
 
 ### Phase 3: Calibration & validation (≈ 2 days; the main statistics content)
 
-- [ ] Gather reference numbers from the literature and broadcast/coaching sources, with citations: hog-to-tee time for draw weight (~13–15 s), total curl for a draw (~1–1.5 m), takeout speeds (~2–4 m/s at release), typical hit restitution
-- [ ] Fit μ and the curl coefficient (scipy least squares) to match those targets
-- [ ] If a shot-level dataset is available (WCF/Olympic shot-by-shot records, academic curling datasets — **verify availability early**), use it to sanity-check shot-type difficulty against the simulator
-- [ ] Sensitivity plots: final position vs. v0 / angle (shows how unforgiving draw weight is)
+- [x] Gather reference numbers with citations (see `analysis/references.py`): a tracked draw trajectory (Jensen & Shegelski 2004), draw hog-to-hog ≈ 15 s on Beijing 2022 ice, curl ≈ 1.2 m (Nyberg et al. 2013), takeouts 6.5–12 s and a measured head-on collision (Leung et al. 2026)
+- [x] Fit the model: speed-dependent friction and a curl exponent added; shape fitted to the tracked draw by indirect inference, level fitted to championship ice, standard errors by the delta method with Stage A uncertainty propagated (`analysis/calibrate.py`)
+- [x] Validate on held-out quantities: mean deceleration, takeout interval times, release speed, rotations, split sensitivity, collision energy loss; friction law disagrees with Nyberg's tow test (documented)
+- [x] Shot-level dataset found: CurlIT positions from the CSAS 2026 Data Challenge (mixed doubles, 26k throws). Loader with a verified coordinate conversion and execution ratings by shot type (`analysis/curlit.py`)
+- [x] Sensitivity: weight matters ~12× more than line; execution-noise scenarios; parameter uncertainty is mostly ice speed, and adjusting weight to the ice leaves ~0.23 m of curl uncertainty (`analysis/sensitivity.py`)
+- [x] Write-up: `analysis/CALIBRATION.md`
+- [x] App shows the hog-to-hog time and where the stone would stop for the chosen weight
 
 ### Phase 4: Target specification + objective functions (≈ 2 days)
 

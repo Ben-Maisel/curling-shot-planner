@@ -1,23 +1,36 @@
 /**
  * Physical parameters of the ice and stones, and the per-stone motion model.
  *
- * The model is empirical: it reproduces the observed behavior of a curling
- * stone (constant-ish deceleration, a curl that is concentrated at the end of
- * the shot, curl distance nearly independent of rotation rate) without
- * committing to one of the competing microscopic explanations. Phase 3
- * calibrates the parameters against observed shot times and curl distances.
+ * The model is semi-empirical, in the spirit of Jensen & Shegelski (2004): it
+ * reproduces the observed behavior of a curling stone (friction that rises as
+ * the stone slows, a curl that builds up late in the shot, curl distance
+ * nearly independent of rotation rate) without committing to one of the
+ * competing microscopic explanations of the curl. The parameters are
+ * calibrated in analysis/calibrate.py; see analysis/CALIBRATION.md.
  */
 
 export interface PhysicsParams {
   /** Gravitational acceleration (m/s²). */
   readonly g: number
-  /** Coefficient of kinetic friction between stone and pebbled ice. */
-  readonly mu: number
   /**
-   * Curl strength k (m²/s³). The sideways acceleration is
-   * k · f(ω) / (|v| + curlEps), perpendicular to the velocity.
+   * Coefficient of kinetic friction between stone and pebbled ice at 1 m/s.
+   * Friction depends on speed: μ(v) = mu · max(v, frictionFloor)^frictionExponent,
+   * the form used by Penner (2001) and Jensen & Shegelski (2004).
+   */
+  readonly mu: number
+  /** Exponent φ of the speed dependence of friction (0 = constant, dry friction). */
+  readonly frictionExponent: number
+  /** Speed (m/s) below which friction stops rising, so it stays finite at rest. */
+  readonly frictionFloor: number
+  /**
+   * Curl strength k. The sideways acceleration is
+   * k · f(ω) / (|v| + curlEps)^curlExponent, perpendicular to the velocity.
+   * curlExponent = 0 is a constant sideways force (Jensen & Shegelski's fit);
+   * larger values concentrate the curl at the end of the shot.
    */
   readonly curlK: number
+  /** Exponent β of the curl's speed dependence. */
+  readonly curlExponent: number
   /** Speed offset (m/s) that keeps the curl acceleration finite as the stone stops. */
   readonly curlEps: number
   /**
@@ -35,17 +48,38 @@ export interface PhysicsParams {
   readonly inertiaFactor: number
 }
 
+/**
+ * Calibrated parameters (analysis/calibrate.py; see analysis/CALIBRATION.md).
+ *
+ * Shape (frictionExponent, curlExponent) is fitted to a tracked draw from
+ * Jensen & Shegelski (2004). Level (mu, curlK) is fitted to championship ice:
+ * a draw to the tee has a ~15 s hog-to-hog time (Beijing 2022) and curls
+ * ~1.2 m (Nyberg et al. 2013). Restitution comes from a measured head-on
+ * collision (Leung et al. 2026). Values are rounded to the precision their
+ * standard errors support.
+ */
 export const DEFAULT_PARAMS: PhysicsParams = {
   g: 9.81,
-  mu: 0.0082,
-  curlK: 0.009,
-  curlEps: 0.1,
-  curlOmegaHalf: 0.005,
-  bandRadius: 0.0635,
-  restitution: 0.85,
-  stoneFriction: 0.15,
-  inertiaFactor: 0.5,
+  mu: 0.00694, // ± 0.0005
+  frictionExponent: -0.124, // ± 0.093
+  frictionFloor: 0.05, // assumed
+  curlK: 0.00709, // ± 0.0014
+  curlExponent: 0.642, // ± 0.14
+  curlEps: 0.1, // assumed
+  curlOmegaHalf: 0.005, // assumed
+  bandRadius: 0.0635, // Jensen & Shegelski 2004: running band diameter ~12.5 cm
+  restitution: 0.938, // Leung et al. 2026: (2.66 − 0.09) / 2.74
+  stoneFriction: 0.15, // assumed; no measurement found
+  inertiaFactor: 0.5, // uniform cylinder; Jensen & Shegelski use I ≈ ½MR²
 }
+
+/** Named ice conditions. Championship ice is the default. */
+export const ICE_PROFILES = {
+  /** Keen arena ice: draw-to-tee hog-to-hog ≈ 15 s. */
+  championship: DEFAULT_PARAMS,
+  /** Slower pebbled club ice, from Jensen & Shegelski's tracked draw (25.5 m in 24.1 s). */
+  club: { ...DEFAULT_PARAMS, mu: 0.00825, curlK: 0.00679 },
+} as const satisfies Record<string, PhysicsParams>
 
 export const withParams = (overrides: Partial<PhysicsParams> = {}): PhysicsParams => ({
   ...DEFAULT_PARAMS,
@@ -77,13 +111,25 @@ export interface StepResult {
   w: number
 }
 
+/** Friction coefficient at a given sliding speed. */
+export const frictionAt = (p: PhysicsParams, speed: number): number =>
+  p.frictionExponent === 0
+    ? p.mu
+    : p.mu * Math.pow(Math.max(speed, p.frictionFloor), p.frictionExponent)
+
+/** Sideways (curl) acceleration magnitude at a given speed, for a fully rotating stone. */
+export const curlAt = (p: PhysicsParams, speed: number): number =>
+  p.curlExponent === 1
+    ? p.curlK / (speed + p.curlEps)
+    : p.curlK / Math.pow(speed + p.curlEps, p.curlExponent)
+
 /**
  * Advances one free stone (no contacts) by dt under friction, curl and spin decay.
  * Pure: returns the change without mutating the body.
  */
 export const freeMotion = (b: Body, p: PhysicsParams, dt: number): StepResult => {
   const speed = Math.hypot(b.vx, b.vy)
-  const aFric = p.mu * p.g
+  const aFric = frictionAt(p, speed) * p.g
 
   // Spin decay: torque from friction on the running band. While the stone is
   // sliding fast this keeps ω/|v| roughly constant, so rotation stops about
@@ -108,7 +154,7 @@ export const freeMotion = (b: Body, p: PhysicsParams, dt: number): StepResult =>
   // Curl acts along perp(u) = (-uy, ux), the counter-clockwise normal. A clockwise
   // stone (ω < 0) therefore curls toward the thrower's right.
   const f = b.w / (Math.abs(b.w) + p.curlOmegaHalf)
-  const aCurl = (p.curlK * f) / (speed + p.curlEps)
+  const aCurl = f * curlAt(p, speed)
 
   const ax = -aFric * ux - aCurl * uy
   const ay = -aFric * uy + aCurl * ux

@@ -20,3 +20,6 @@ Thumbs.db
 
 # Netlify
 .netlify/
+
+# Downloaded datasets (no redistribution license)
+analysis/data/

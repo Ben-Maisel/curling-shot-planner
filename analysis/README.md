@@ -1,0 +1,38 @@
+# analysis/
+
+Python analysis for calibration, validation and the paper's figures. The physics is not reimplemented here. [engine.py](engine.py) runs the TypeScript engine through `node cli/src/serve.ts` and talks to it over JSON lines.
+
+## Setup (once)
+
+Requires Python 3.11+ and Node 22.6+, with `npm install` already run at the repo root.
+
+```sh
+py -3.12 -m venv analysis/.venv            # macOS/Linux: python3 -m venv analysis/.venv
+analysis/.venv/Scripts/python -m pip install -r analysis/requirements.txt
+```
+
+## Run (from the repo root)
+
+```sh
+analysis/.venv/Scripts/python analysis/calibrate.py     # ~30 s -> results/calibration.json, figures/calibration_*.png
+analysis/.venv/Scripts/python analysis/sensitivity.py   # ~1 min -> results/sensitivity.json, figures/sensitivity_*.png
+analysis/.venv/Scripts/python analysis/curlit.py        # downloads data/ on first run -> results/curlit_shot_types.csv
+```
+
+On Windows, set `PYTHONIOENCODING=utf-8` if the console fails to print Greek letters.
+
+## Files
+
+| File                             | What                                                                                  |
+| -------------------------------- | ------------------------------------------------------------------------------------- |
+| [CALIBRATION.md](CALIBRATION.md) | Write-up of the calibration, validation and sensitivity results (draft paper section) |
+| [references.py](references.py)   | Every reference value used, with its source and assigned uncertainty                  |
+| [jensen.py](jensen.py)           | Jensen & Shegelski's trajectory forms, used as estimators                             |
+| [calibrate.py](calibrate.py)     | Stage A (shape), Stage B (championship level), validation                             |
+| [sensitivity.py](sensitivity.py) | Release-error and parameter-uncertainty analysis                                      |
+| [curlit.py](curlit.py)           | Loader and summary of the CurlIT shot data (CSAS 2026)                                |
+| [engine.py](engine.py)           | Python bridge to the TypeScript engine                                                |
+
+The CurlIT data has no redistribution license, so `data/` is gitignored. Only aggregate summaries are committed.
+
+After re-running `calibrate.py`, copy the championship values into `DEFAULT_PARAMS` in [engine/src/physics.ts](../engine/src/physics.ts).

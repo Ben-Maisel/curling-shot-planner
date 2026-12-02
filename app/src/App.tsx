@@ -1,14 +1,19 @@
 import {
   deg,
   distanceToButton,
+  HOUSE_RADIUS,
   isInHouse,
   restingStone,
+  RING_RADII,
   score,
+  shotStats,
   simulateShot,
+  STONE_RADIUS,
   vec,
   type GameState,
   type Shot,
   type ShotResult,
+  type ShotStats,
   type Team,
   type Turn,
 } from '@curling/engine'
@@ -40,19 +45,16 @@ const TEAM_DOT = { red: 'bg-team-red', yellow: 'bg-team-yellow' } as const
 const REMOVAL_LABEL = { side: 'hit the side line', back: 'went past the back line', hog: 'hogged' }
 const RATES = [1, 2, 4, 8] as const
 
-/** Rough weight names by hog-line speed, for orientation only. */
-const weightName = (speed: number): string =>
-  speed < 2.05
-    ? 'guard'
-    : speed < 2.22
-      ? 'draw'
-      : speed < 2.32
-        ? 'back of the house'
-        : speed < 2.6
-          ? 'control weight'
-          : speed < 3.2
-            ? 'takeout'
-            : 'peel'
+/** Where a shot of this weight would stop on an empty sheet, in curling terms. */
+const describeWeight = (s: ShotStats): string => {
+  if (s.removed === 'hog') return "won't clear the hog line"
+  if (s.restY === null) return 'through the house (takeout weight)'
+  const y = s.restY
+  if (y < -HOUSE_RADIUS - STONE_RADIUS) return 'guard'
+  if (y < -RING_RADII.fourFoot) return 'top of the house'
+  if (y <= RING_RADII.fourFoot) return 'button / tee'
+  return 'back of the house'
+}
 
 const stonesAtRest = (state: GameState, angles: Record<string, number>): DrawableStone[] =>
   state.stones.map((s) => ({
@@ -108,7 +110,7 @@ export default function App() {
 
   const [team, setTeam] = useState<Team>('red')
   const [turn, setTurn] = useState<Turn>('cw')
-  const [speed, setSpeed] = useState(2.14)
+  const [speed, setSpeed] = useState(1.95)
   const [aimDeg, setAimDeg] = useState(-2.4)
   const [rate, setRate] = useState<(typeof RATES)[number]>(2)
 
@@ -124,6 +126,9 @@ export default function App() {
   const t = usePlaybackClock(playback, (p) => finishPlayback(p.result))
 
   const shot: Shot = useMemo(() => ({ speed, angle: deg(aimDeg), turn }), [speed, aimDeg, turn])
+
+  // How this weight plays on an empty sheet: interval time and where it would stop.
+  const weight = useMemo(() => shotStats({ speed, angle: 0, turn }), [speed, turn])
 
   // Live preview of where this shot goes from the current position.
   const preview = useMemo(() => {
@@ -174,7 +179,7 @@ export default function App() {
     <div className="flex h-full flex-col bg-slate-50 text-slate-800">
       <header className="flex items-center justify-between border-b border-slate-200 bg-white px-6 py-3">
         <h1 className="text-lg font-semibold tracking-tight">Curling Shot Planner</h1>
-        <span className="text-xs text-slate-400">Phase 2 · physics engine</span>
+        <span className="text-xs text-slate-400">Phase 3 · calibrated physics</span>
       </header>
 
       <div className="flex min-h-0 flex-1">
@@ -208,11 +213,16 @@ export default function App() {
             <Slider
               label="Speed at hog line"
               value={speed}
-              min={1.6}
-              max={4.2}
+              min={1.5}
+              max={4.0}
               step={0.005}
               onChange={setSpeed}
-              display={`${speed.toFixed(2)} m/s · ${weightName(speed)}`}
+              display={`${speed.toFixed(2)} m/s`}
+              hint={
+                weight.hogToHog !== null
+                  ? `${weight.hogToHog.toFixed(1)} s hog-to-hog · ${describeWeight(weight)}`
+                  : describeWeight(weight)
+              }
               disabled={busy}
             />
             <Slider
@@ -358,6 +368,7 @@ function Slider({
   step,
   onChange,
   display,
+  hint,
   disabled,
 }: {
   label: string
@@ -367,6 +378,7 @@ function Slider({
   step: number
   onChange: (v: number) => void
   display: string
+  hint?: string
   disabled?: boolean
 }) {
   return (
@@ -385,6 +397,7 @@ function Slider({
         disabled={disabled}
         onChange={(e) => onChange(Number(e.target.value))}
       />
+      {hint && <div className="text-right text-xs text-slate-400">{hint}</div>}
     </label>
   )
 }
