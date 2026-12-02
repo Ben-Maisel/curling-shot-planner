@@ -31,17 +31,18 @@ An interactive web app: set up stones in the house, describe the outcome you wan
 
 ### Phase 0: Setup (≈ 0.5 day)
 
-- [ ] Init git repo + GitHub, npm workspaces, TS config, ESLint/Prettier
-- [ ] Scaffold `/app` with Vite React-TS; scaffold `/engine` with Vitest
-- [ ] Netlify site connected to the repo, so the "hello world" deploys on day 1 (`netlify.toml`: build `npm run build -w app`, publish `app/dist`)
-- [ ] GitHub Actions: typecheck + test on PR
+- [x] Init git repo + GitHub, npm workspaces, TS config, oxlint/Prettier
+- [x] Scaffold `/app` with Vite React-TS; scaffold `/engine` with Vitest
+- [ ] Netlify site connected to the repo, so the "hello world" deploys on day 1 (`netlify.toml` done; connect the site in the Netlify dashboard)
+- [x] GitHub Actions: typecheck + test on PR
 
 ### Phase 1: Sheet & stone model (≈ 1 day)
 
-- [ ] Coordinate system: x = across the sheet, y = down the sheet, origin at the button (tee center); meters, seconds, kg
-- [ ] Sheet geometry from WCF rules: house rings (12 ft / 8 ft / 4 ft / button radii), tee line, hog line, back line, side lines, release point
-- [ ] Stone constants: radius ≈ 0.145 m, mass ≈ 19 kg (look up the exact WCF numbers and cite them)
-- [ ] Game-state types: `Stone {id, team, pos, vel, ω}`, `Sheet`, `Shot {v0, angle, spin}`
+- [x] Coordinate system: x = across the sheet, y = down the sheet, origin at the button (tee center); meters, seconds, kg
+- [x] Sheet geometry from WCF rules: house rings (12 ft / 8 ft / 4 ft / button radii), tee line, hog line, back line, side lines, release point
+- [x] Stone constants: radius ≈ 0.145 m, mass ≈ 19 kg (look up the exact WCF numbers and cite them)
+- [x] Game-state types: `Stone {id, team, pos, vel, omega}`, `GameState`, `Shot {speed, angle, turn, spinRate}`; scoring, in-house and in-play rules
+- [x] App renders the house end of the sheet to scale on a canvas, with a demo position and live score
 
 ### Phase 2: Physics engine (≈ 3–4 days; the core of the project)
 
