@@ -1,15 +1,15 @@
-import type { GameState } from '@curling/engine'
 import { useEffect, useRef, useState } from 'react'
-import { drawState, HOUSE_END_VIEW } from '../render/drawSheet.ts'
+import { drawScene, HOUSE_END_VIEW, type Scene } from '../render/drawSheet.ts'
 import { fitViewport, type WorldRect } from '../render/viewport.ts'
 
 interface Props {
-  state: GameState
+  scene: Scene
   view?: WorldRect
+  label?: string
 }
 
-/** Renders the sheet and stones to a canvas that fills its container, sharp on high-DPI screens. */
-export function SheetCanvas({ state, view = HOUSE_END_VIEW }: Props) {
+/** Renders a scene to a canvas that fills its container, sharp on high-DPI screens. */
+export function SheetCanvas({ scene, view = HOUSE_END_VIEW, label = 'Curling sheet' }: Props) {
   const containerRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [size, setSize] = useState({ width: 0, height: 0 })
@@ -32,13 +32,16 @@ export function SheetCanvas({ state, view = HOUSE_END_VIEW }: Props) {
     if (!canvas || !ctx || size.width === 0 || size.height === 0) return
 
     const dpr = window.devicePixelRatio || 1
-    canvas.width = size.width * dpr
-    canvas.height = size.height * dpr
+    const w = Math.round(size.width * dpr)
+    const h = Math.round(size.height * dpr)
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w
+      canvas.height = h
+    }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
 
-    const vp = fitViewport(view, size.width, size.height)
-    drawState(ctx, vp, view, state)
-  }, [state, view, size])
+    drawScene(ctx, fitViewport(view, size.width, size.height, 12), view, scene)
+  }, [scene, view, size])
 
   return (
     <div ref={containerRef} className="relative h-full w-full overflow-hidden">
@@ -46,7 +49,8 @@ export function SheetCanvas({ state, view = HOUSE_END_VIEW }: Props) {
         ref={canvasRef}
         className="absolute inset-0"
         style={{ width: size.width, height: size.height }}
-        aria-label="Curling sheet"
+        role="img"
+        aria-label={label}
       />
     </div>
   )

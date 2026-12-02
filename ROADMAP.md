@@ -46,14 +46,15 @@ An interactive web app: set up stones in the house, describe the outcome you wan
 
 ### Phase 2: Physics engine (≈ 3–4 days; the core of the project)
 
-- [ ] **Translational friction:** constant deceleration μg (μ ≈ 0.01, to be calibrated)
-- [ ] **Curl model:** lateral acceleration perpendicular to velocity, sign from spin direction, growing as the stone slows. Start with a simple empirical model (a_lat = k·sign(ω)/(|v|+ε)), then optionally implement a published one (e.g. the pivot-slide model of Nyberg et al., or the asymmetric-friction models) and compare them in the paper
-- [ ] **Spin decay:** ω decays with friction; a stone stops rotating roughly when it stops translating
-- [ ] **Integrator:** semi-implicit Euler or RK4, fixed dt with sub-stepping; stop when all stones are under a speed threshold
-- [ ] **Collisions:** circle-circle detection (with sub-step/continuous check for fast hits), impulse response with coefficient of restitution e ≈ 0.8–0.9, optional tangential friction to transfer spin
-- [ ] **Boundaries:** stones that touch the side boards or pass the back line are removed; hog-line rule
-- [ ] **Output:** full trajectory frames (for animation) and final state only (fast mode, for the optimizer)
-- [ ] **Tests:** determinism, momentum conserved in collisions, energy never increases, a straight no-spin shot travels in a straight line, mirror symmetry for opposite spin
+- [x] **Translational friction:** constant deceleration μg (μ = 0.0082 default: a draw goes hog-to-hog in ~14 s; to be calibrated)
+- [x] **Curl model:** lateral acceleration perpendicular to velocity, sign from spin direction, growing as the stone slows. Empirical model a_lat = k·f(ω)/(|v|+ε) implemented (draw curls ~1.2 m). Optional later: implement a published one (e.g. the pivot-slide model of Nyberg et al., or the asymmetric-friction models) and compare them in the paper
+- [x] **Spin decay:** ω decays with friction; a stone stops rotating roughly when it stops translating
+- [x] **Integrator:** fixed 10 ms step with exact stopping; results within ~2 mm of a 0.5 ms step
+- [x] **Collisions:** exact time of impact within each step (handles fast hits and freeze chains), impulse response with e = 0.85, Coulomb friction between stones transfers spin
+- [x] **Boundaries:** stones that touch the side boards or pass the back line are removed; hog-line rule
+- [x] **Output:** full trajectory frames (for animation) and final state only (fast mode, for the optimizer)
+- [x] **Tests:** determinism, momentum conserved in collisions, energy never increases, a straight no-spin shot travels in a straight line, mirror symmetry for opposite spin
+- [x] **App (milestone M2):** manual throw with speed/aim/turn controls, live dashed path preview, animated playback with trail, whole-sheet overview, undo
 
 ### Phase 3: Calibration & validation (≈ 2 days; the main statistics content)
 
