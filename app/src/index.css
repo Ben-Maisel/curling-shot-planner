@@ -1,0 +1,16 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Inter', system-ui, 'Segoe UI', Roboto, sans-serif;
+  --color-ice: #f4f8fb;
+  --color-team-red: #d94a4a;
+  --color-team-yellow: #e8c547;
+  --color-house-blue: #2f6fb3;
+  --color-house-red: #c8414a;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
