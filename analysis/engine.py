@@ -87,5 +87,8 @@ class Engine:
     def simulate(self, state: dict, shot: Shot, team: str = "red", params: Params | None = None) -> dict:
         return self.call({"op": "simulate", "state": state, "shot": shot, "team": team, "params": params or {}})
 
+    def optimize(self, goal: dict, state: dict, team: str = "red", options: dict | None = None, params: Params | None = None) -> dict:
+        return self.call({"op": "optimize", "goal": goal, "state": state, "team": team, "options": options or {}, "params": params or {}})
+
     def evaluate(self, goal: dict, state: dict, shot: Shot, team: str = "red", params: Params | None = None) -> dict:
         return self.call({"op": "evaluate", "goal": goal, "state": state, "shot": shot, "team": team, "params": params or {}})

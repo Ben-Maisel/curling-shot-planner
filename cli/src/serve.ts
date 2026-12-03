@@ -10,6 +10,7 @@
  *   speedToStop { targetY, turn?, spinRate?, params?, dt? } -> { speed }
  *   simulate    { state, shot, team, params?, dt? }        -> ShotResult without frames
  *   evaluate    { goal, state, shot, team, params?, dt? }  -> Evaluation (+ thrown stone's rest)
+ *   optimize    { goal, state, team, params?, options? }   -> OptimizeResult
  *   defaults    {}                                         -> PhysicsParams
  *
  * Errors come back as { "error": message } on the same line.
@@ -17,12 +18,14 @@
 import {
   DEFAULT_PARAMS,
   evaluateShot,
+  optimize,
   shotStats,
   simulateShot,
   speedToStopAt,
   trajectory,
   type GameState,
   type Goal,
+  type OptimizeOptions,
   type PhysicsParams,
   type Shot,
   type Team,
@@ -41,6 +44,14 @@ type Request =
   | ({ op: 'speedToStop'; targetY: number; turn?: Turn; spinRate?: number } & Common)
   | ({ op: 'simulate'; state: GameState; shot: Shot; team: Team } & Common)
   | ({ op: 'evaluate'; goal: Goal; state: GameState; shot: Shot; team: Team } & Common)
+  | {
+      op: 'optimize'
+      goal: Goal
+      state: GameState
+      team: Team
+      params?: Partial<PhysicsParams>
+      options?: Omit<OptimizeOptions, 'onProgress'>
+    }
   | { op: 'defaults' }
   | { op: 'batch'; requests: Request[] }
 
@@ -73,6 +84,11 @@ const handle = (req: Request): unknown => {
       const thrown = result.final.stones.find((s) => s.id === result.thrownId)
       return { ...evaluation, rest: thrown ? thrown.pos : null }
     }
+    case 'optimize':
+      return optimize(
+        { goal: req.goal, state: req.state, team: req.team, params: req.params },
+        req.options,
+      )
     case 'defaults':
       return DEFAULT_PARAMS
     case 'batch':

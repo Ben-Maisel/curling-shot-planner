@@ -4,7 +4,8 @@
  * Used for calibration (analysis/) and later by the optimizer.
  */
 import type { PhysicsParams } from './physics.ts'
-import { LINES, RELEASE_Y } from './sheet.ts'
+import { HOUSE_RADIUS, LINES, RELEASE_Y, RING_RADII } from './sheet.ts'
+import { STONE_RADIUS } from './stone.ts'
 import type { Shot, Turn } from './shot.ts'
 import { simulateShot, type Frame, type RemovalReason } from './simulate.ts'
 
@@ -125,4 +126,25 @@ export const speedToStopAt = (
     else hi = mid
   }
   return (lo + hi) / 2
+}
+
+/**
+ * A weight in curling terms, from how a throw of that speed plays on an empty
+ * sheet. Weights that go through the house are split by hog-to-hog time:
+ * takeouts are typically 6.5–12 s (Leung et al. 2026).
+ */
+export const weightName = (s: ShotStats): string => {
+  if (s.removed === 'hog') return "won't clear the hog line"
+  if (s.restY === null) {
+    const t = s.hogToHog ?? 0
+    if (t > 12) return 'back-line weight'
+    if (t > 9) return 'control weight'
+    if (t > 7.5) return 'normal takeout weight'
+    return 'peel weight'
+  }
+  const y = s.restY
+  if (y < -HOUSE_RADIUS - STONE_RADIUS) return 'guard weight'
+  if (y < -RING_RADII.fourFoot) return 'top-of-the-house weight'
+  if (y <= RING_RADII.fourFoot) return 'button weight'
+  return 'back-of-the-house weight'
 }

@@ -1,0 +1,398 @@
+{
+  "draw": {
+    "title": "Draw to the button",
+    "best": {
+      "turn": "ccw",
+      "speed": 1.944181022930818,
+      "aim_deg": 2.4256729979606453,
+      "weight": "button weight",
+      "loss": 0.0002571690777513843,
+      "lattice_p": null
+    },
+    "safest": {
+      "turn": "ccw",
+      "speed": 1.944181022930818,
+      "aim_deg": 2.4256729979606453,
+      "weight": "button weight",
+      "loss": 0.0002571690777513843,
+      "lattice_p": 0.375
+    },
+    "best_ms": 327,
+    "safest_ms": 434,
+    "best_sims": 1493,
+    "safest_sims": 2221,
+    "mc": {
+      "assumed (1%, 0.1\u00b0)": {
+        "best": {
+          "p": 0.378,
+          "se": 0.015333492752794452,
+          "mean_loss": 0.49069453209263175
+        },
+        "safest": {
+          "p": 0.396,
+          "se": 0.01546557467409472,
+          "mean_loss": 0.4941398578480094
+        }
+      },
+      "doubled (2%, 0.2\u00b0)": {
+        "best": {
+          "p": 0.182,
+          "se": 0.012201475320632338,
+          "mean_loss": 1.0577541905227974
+        },
+        "safest": {
+          "p": 0.182,
+          "se": 0.012201475320632338,
+          "mean_loss": 1.0849982743149753
+        }
+      }
+    },
+    "grid_best_loss": 0.013642681364218813
+  },
+  "takeout": {
+    "title": "Take out a stone in the 4-foot",
+    "best": {
+      "turn": "cw",
+      "speed": 2.162514875841388,
+      "aim_deg": -2.25,
+      "weight": "back-line weight",
+      "loss": 0,
+      "lattice_p": null
+    },
+    "safest": {
+      "turn": "cw",
+      "speed": 2.3420704766609948,
+      "aim_deg": -1.8750000000000002,
+      "weight": "control weight",
+      "loss": 0,
+      "lattice_p": 1
+    },
+    "best_ms": 569,
+    "safest_ms": 771,
+    "best_sims": 1406,
+    "safest_sims": 2436,
+    "mc": {
+      "assumed (1%, 0.1\u00b0)": {
+        "best": {
+          "p": 0.988,
+          "se": 0.003443254274665176,
+          "mean_loss": 0.00824744948084636
+        },
+        "safest": {
+          "p": 0.999,
+          "se": 0.0009994998749374613,
+          "mean_loss": 0.0005580683569492504
+        }
+      },
+      "doubled (2%, 0.2\u00b0)": {
+        "best": {
+          "p": 0.856,
+          "se": 0.011102432165971564,
+          "mean_loss": 0.2074718301449034
+        },
+        "safest": {
+          "p": 0.936,
+          "se": 0.007739767438366605,
+          "mean_loss": 0.10398126869263617
+        }
+      }
+    },
+    "grid_best_loss": 0.0
+  },
+  "guard": {
+    "title": "Center guard",
+    "best": {
+      "turn": "cw",
+      "speed": 1.8151201944478852,
+      "aim_deg": -2.502189942143047,
+      "weight": "guard weight",
+      "loss": 6.975864525589091e-06,
+      "lattice_p": null
+    },
+    "safest": {
+      "turn": "cw",
+      "speed": 1.8151201944478852,
+      "aim_deg": -2.502189942143047,
+      "weight": "guard weight",
+      "loss": 6.975864525589091e-06,
+      "lattice_p": 1
+    },
+    "best_ms": 174,
+    "safest_ms": 350,
+    "best_sims": 1493,
+    "safest_sims": 2221,
+    "mc": {
+      "assumed (1%, 0.1\u00b0)": {
+        "best": {
+          "p": 0.997,
+          "se": 0.0017294507798720387,
+          "mean_loss": 0.042471281612318744
+        },
+        "safest": {
+          "p": 0.997,
+          "se": 0.0017294507798720387,
+          "mean_loss": 0.0412315391636512
+        }
+      },
+      "doubled (2%, 0.2\u00b0)": {
+        "best": {
+          "p": 0.883,
+          "se": 0.010164201887015036,
+          "mean_loss": 0.3010942784801244
+        },
+        "safest": {
+          "p": 0.893,
+          "se": 0.009775019181566856,
+          "mean_loss": 0.24451363654499447
+        }
+      }
+    },
+    "grid_best_loss": 0.0026144688388520386
+  },
+  "raise": {
+    "title": "Raise a guard to the button",
+    "best": {
+      "turn": "cw",
+      "speed": 1.943575518919566,
+      "aim_deg": -0.8351124705222905,
+      "weight": "button weight",
+      "loss": 0.0003371696838078007,
+      "lattice_p": null
+    },
+    "safest": {
+      "turn": "cw",
+      "speed": 1.9463282044664412,
+      "aim_deg": -0.790950483217603,
+      "weight": "button weight",
+      "loss": 0.12414256240278877,
+      "lattice_p": 0.15625
+    },
+    "best_ms": 368,
+    "safest_ms": 797,
+    "best_sims": 1499,
+    "safest_sims": 2601,
+    "mc": {
+      "assumed (1%, 0.1\u00b0)": {
+        "best": {
+          "p": 0.184,
+          "se": 0.012253326079069307,
+          "mean_loss": 0.751113475872899
+        },
+        "safest": {
+          "p": 0.18,
+          "se": 0.012149074038789953,
+          "mean_loss": 0.7662277868693168
+        }
+      },
+      "doubled (2%, 0.2\u00b0)": {
+        "best": {
+          "p": 0.053,
+          "se": 0.00708456067798138,
+          "mean_loss": 1.477071560679062
+        },
+        "safest": {
+          "p": 0.04,
+          "se": 0.0061967733539318665,
+          "mean_loss": 1.5262656827691148
+        }
+      }
+    },
+    "grid_best_loss": 0.12740552542792394
+  },
+  "demo_takeout": {
+    "title": "Demo: take out yellow shot stone",
+    "best": {
+      "turn": "cw",
+      "speed": 2.162514875841388,
+      "aim_deg": -1.4999999999999998,
+      "weight": "back-line weight",
+      "loss": 0,
+      "lattice_p": null
+    },
+    "safest": {
+      "turn": "cw",
+      "speed": 2.162514875841388,
+      "aim_deg": -1.2999999999999996,
+      "weight": "back-line weight",
+      "loss": 0,
+      "lattice_p": 1
+    },
+    "best_ms": 719,
+    "safest_ms": 1638,
+    "best_sims": 1410,
+    "safest_sims": 2536,
+    "mc": {
+      "assumed (1%, 0.1\u00b0)": {
+        "best": {
+          "p": 0.798,
+          "se": 0.01269629867323544,
+          "mean_loss": 0.3311515602683282
+        },
+        "safest": {
+          "p": 0.985,
+          "se": 0.0038438262187565153,
+          "mean_loss": 0.00493685007004392
+        }
+      },
+      "doubled (2%, 0.2\u00b0)": {
+        "best": {
+          "p": 0.633,
+          "se": 0.015241751867813621,
+          "mean_loss": 1.098910338759369
+        },
+        "safest": {
+          "p": 0.764,
+          "se": 0.013427732496590778,
+          "mean_loss": 0.4365610912253386
+        }
+      }
+    }
+  },
+  "demo_hit_stay": {
+    "title": "Demo: hit and stay on it",
+    "best": {
+      "turn": "ccw",
+      "speed": 3.9709618836224854,
+      "aim_deg": -0.13085603713989258,
+      "weight": "peel weight",
+      "loss": 0.061613970831203894,
+      "lattice_p": null
+    },
+    "safest": {
+      "turn": "ccw",
+      "speed": 3.3323603459263156,
+      "aim_deg": -0.13748397827148442,
+      "weight": "peel weight",
+      "loss": 0.14110101853739568,
+      "lattice_p": 0.890625
+    },
+    "best_ms": 1083,
+    "safest_ms": 1164,
+    "best_sims": 1498,
+    "safest_sims": 2588,
+    "mc": {
+      "assumed (1%, 0.1\u00b0)": {
+        "best": {
+          "p": 0.647,
+          "se": 0.015112610628213776,
+          "mean_loss": 0.3640344580120244
+        },
+        "safest": {
+          "p": 0.891,
+          "se": 0.009854897259738428,
+          "mean_loss": 0.23834558914977252
+        }
+      },
+      "doubled (2%, 0.2\u00b0)": {
+        "best": {
+          "p": 0.47,
+          "se": 0.015782902141241326,
+          "mean_loss": 0.9464282661771007
+        },
+        "safest": {
+          "p": 0.59,
+          "se": 0.01555313473226539,
+          "mean_loss": 0.8148231594731044
+        }
+      }
+    }
+  },
+  "demo_raise": {
+    "title": "Demo: raise red guard to the button",
+    "best": {
+      "turn": "cw",
+      "speed": 1.9434675327517834,
+      "aim_deg": -0.8115699626505379,
+      "weight": "button weight",
+      "loss": 0.024822309215509993,
+      "lattice_p": null
+    },
+    "safest": {
+      "turn": "cw",
+      "speed": 1.9776276890017834,
+      "aim_deg": -0.5934059001505378,
+      "weight": "back-of-the-house weight",
+      "loss": 0.8139745472877217,
+      "lattice_p": 0.140625
+    },
+    "best_ms": 1058,
+    "safest_ms": 1992,
+    "best_sims": 1494,
+    "safest_sims": 2974,
+    "mc": {
+      "assumed (1%, 0.1\u00b0)": {
+        "best": {
+          "p": 0.132,
+          "se": 0.010704017937204702,
+          "mean_loss": 0.8300124333021938
+        },
+        "safest": {
+          "p": 0.127,
+          "se": 0.010529529904036551,
+          "mean_loss": 0.7975845224921527
+        }
+      },
+      "doubled (2%, 0.2\u00b0)": {
+        "best": {
+          "p": 0.065,
+          "se": 0.007795832219846705,
+          "mean_loss": 1.4807853143751413
+        },
+        "safest": {
+          "p": 0.063,
+          "se": 0.007683163410991596,
+          "mean_loss": 1.475069436815878
+        }
+      }
+    }
+  },
+  "demo_lie2": {
+    "title": "Demo: lie two",
+    "best": {
+      "turn": "cw",
+      "speed": 1.9666334327534274,
+      "aim_deg": -4.124999999999999,
+      "weight": "back-of-the-house weight",
+      "loss": 0,
+      "lattice_p": null
+    },
+    "safest": {
+      "turn": "cw",
+      "speed": 2.162514875841388,
+      "aim_deg": -1.2999999999999996,
+      "weight": "back-line weight",
+      "loss": 0,
+      "lattice_p": 1
+    },
+    "best_ms": 784,
+    "safest_ms": 1476,
+    "best_sims": 1414,
+    "safest_sims": 2528,
+    "mc": {
+      "assumed (1%, 0.1\u00b0)": {
+        "best": {
+          "p": 0.544,
+          "se": 0.01575004761897563,
+          "mean_loss": 0.48462821865806055
+        },
+        "safest": {
+          "p": 0.999,
+          "se": 0.0009994998749374613,
+          "mean_loss": 0.0033839074544609648
+        }
+      },
+      "doubled (2%, 0.2\u00b0)": {
+        "best": {
+          "p": 0.232,
+          "se": 0.013348258313353095,
+          "mean_loss": 0.8490592872857262
+        },
+        "safest": {
+          "p": 0.874,
+          "se": 0.010493998284733994,
+          "mean_loss": 0.14600666175953245
+        }
+      }
+    }
+  }
+}

@@ -14,7 +14,13 @@
  * touching another stone.
  */
 import { resolveCollision, timeOfImpact } from './collision.ts'
-import { freeMotion, withParams, type Body, type PhysicsParams } from './physics.ts'
+import {
+  freeMotion,
+  freeMotionMidpoint,
+  withParams,
+  type Body,
+  type PhysicsParams,
+} from './physics.ts'
 import { HALF_WIDTH, LINES } from './sheet.ts'
 import { stoneFromShot, type Shot } from './shot.ts'
 import type { GameState } from './state.ts'
@@ -58,6 +64,13 @@ export interface SimOptions {
   readonly params?: Partial<PhysicsParams>
   /** Integration step (s). */
   readonly dt?: number
+  /**
+   * Longest step (s) for a fast stone far from every other stone, integrated with
+   * a second-order method (see `maxStepFor`). Defaults to ADAPTIVE_MAX_STEP when
+   * no frames are recorded and to `dt` (fixed steps) when they are; pass `dt` to
+   * force fixed steps.
+   */
+  readonly maxStep?: number
   /** Hard stop (s) in case something never settles. */
   readonly maxTime?: number
   /** Record a frame every this many seconds; omit for no frames (faster). */
@@ -87,6 +100,16 @@ export interface SimResult {
 }
 
 export const DEFAULT_DT = 0.01
+/**
+ * Long-step size for isolated fast stones. Final positions agree with a fine
+ * fixed step to about the same accuracy as the default 10 ms step, at a
+ * fraction of the cost (most of a shot is the slide down an empty sheet).
+ */
+export const ADAPTIVE_MAX_STEP = 0.1
+/** Below this speed (m/s) steps are always `dt`: curl is strongest near the end. */
+const LONG_STEP_MIN_SPEED = 0.3
+/** Extra clearance (m) required before taking a long step. */
+const LONG_STEP_MARGIN = 0.05
 const MAX_COLLISIONS_PER_STEP = 64
 
 const toBody = (s: Stone): Body => ({
@@ -118,6 +141,7 @@ export const simulate = (initial: GameState, options: SimOptions = {}): SimResul
   const dt = options.dt ?? DEFAULT_DT
   const maxTime = options.maxTime ?? 120
   const frameInterval = options.frameInterval
+  const maxStep = Math.max(dt, options.maxStep ?? (frameInterval ? dt : ADAPTIVE_MAX_STEP))
 
   let bodies = initial.stones.map(toBody)
   const removed: Removal[] = []
@@ -149,9 +173,31 @@ export const simulate = (initial: GameState, options: SimOptions = {}): SimResul
   const v1x = new Float64Array(cap)
   const v1y = new Float64Array(cap)
 
+  /**
+   * A long step is safe when every moving stone is fast and no pair of stones
+   * could close the gap between them within it.
+   */
+  const longStepOk = (): boolean => {
+    for (let i = 0; i < bodies.length; i++) {
+      const a = bodies[i]!
+      if (!isMoving(a)) continue
+      const va = Math.hypot(a.vx, a.vy)
+      if (va < LONG_STEP_MIN_SPEED) return false
+      for (let j = 0; j < bodies.length; j++) {
+        if (j === i) continue
+        const c = bodies[j]!
+        const reach = (va + Math.hypot(c.vx, c.vy)) * maxStep + LONG_STEP_MARGIN
+        if (Math.hypot(c.x - a.x, c.y - a.y) - 2 * STONE_RADIUS < reach) return false
+      }
+    }
+    return true
+  }
+
   let time = 0
   while (time < maxTime && bodies.some(isMoving)) {
     const n = bodies.length
+    const long = maxStep > dt && longStepOk()
+    const h = long ? maxStep : dt
     dx.fill(0, 0, n)
     dy.fill(0, 0, n)
     v1x.fill(0, 0, n)
@@ -162,12 +208,12 @@ export const simulate = (initial: GameState, options: SimOptions = {}): SimResul
       v0x[i] = b.vx
       v0y[i] = b.vy
       if (!isMoving(b)) continue
-      const m = freeMotion(b, p, dt)
+      const m = long ? freeMotionMidpoint(b, p, h) : freeMotion(b, p, h)
       dx[i] = m.dx
       dy[i] = m.dy
       v1x[i] = m.vx
       v1y[i] = m.vy
-      b.angle += 0.5 * (b.w + m.w) * dt
+      b.angle += 0.5 * (b.w + m.w) * h
       b.w = m.w
     }
 
@@ -203,7 +249,7 @@ export const simulate = (initial: GameState, options: SimOptions = {}): SimResul
         v0y[k] = v0y[k]! + (v1y[k]! - v0y[k]!) * best
       }
       elapsed += (1 - elapsed) * best
-      const remaining = (1 - elapsed) * dt
+      const remaining = (1 - elapsed) * h
 
       const a = bodies[bi]!
       const c = bodies[bj]!
@@ -224,7 +270,7 @@ export const simulate = (initial: GameState, options: SimOptions = {}): SimResul
       }
 
       if (impulse > 0) {
-        collisions.push({ time: time + elapsed * dt, a: a.id, b: c.id, impulse })
+        collisions.push({ time: time + elapsed * h, a: a.id, b: c.id, impulse })
         touched.add(a.id)
         touched.add(c.id)
       }
@@ -237,7 +283,7 @@ export const simulate = (initial: GameState, options: SimOptions = {}): SimResul
       b.vx = v1x[k]!
       b.vy = v1y[k]!
     }
-    time += dt
+    time += h
     if (approach) trackApproach()
 
     // Remove stones that left play.
