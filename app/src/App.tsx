@@ -1,14 +1,16 @@
+import { CircleHelp, Crosshair, LayoutGrid, Play, Redo2, Share2, Undo2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { ActionBar } from './components/ActionBar.tsx'
 import { GoalPanel } from './components/GoalPanel.tsx'
 import { HelpDialog } from './components/HelpDialog.tsx'
 import { Welcome } from './components/Welcome.tsx'
 import { PlaybackBar } from './components/PlaybackBar.tsx'
-import { ScoreCard } from './components/ScoreCard.tsx'
 import { SheetArea } from './components/SheetArea.tsx'
 import { SetupPanel } from './components/SetupPanel.tsx'
 import { ThrowPanel } from './components/ThrowPanel.tsx'
 import { TEAM_DOT, TEAM_LABEL } from './components/names.ts'
-import { Panel, Segmented } from './components/ui.tsx'
+import { PlanProvider } from './components/plan.tsx'
+import { IconButton, Kbd, Segmented, Toast, TooltipProvider } from './components/ui.tsx'
 import { DEFAULT_GOAL } from './state/goal.ts'
 import { PRESETS } from './state/presets.ts'
 import { randomPosition } from './state/randomize.ts'
@@ -27,6 +29,12 @@ const MODES: [Mode, string][] = [
   ['plan', 'Plan'],
   ['throw', 'Throw'],
 ]
+const MODE_ICONS = { setup: LayoutGrid, plan: Crosshair, throw: Play }
+const MODE_TIPS = {
+  setup: 'Arrange the stones',
+  plan: 'Pick a goal and find the shot',
+  throw: 'Aim and throw by hand',
+}
 
 /** Advances playback time every animation frame while playing. */
 function usePlaybackClock() {
@@ -176,7 +184,7 @@ export default function App() {
   const undo = useApp((s) => s.undo)
   const redo = useApp((s) => s.redo)
   const [help, setHelp] = useState(false)
-  const [copied, setCopied] = useState(false)
+  const [toast, setToast] = useState<string | null>(null)
 
   usePlaybackClock()
   useUrlSync()
@@ -190,109 +198,149 @@ export default function App() {
     const url = `${window.location.origin}${window.location.pathname}#${encodeShared({ state: position, team: t, goal })}`
     try {
       await navigator.clipboard.writeText(url)
-      setCopied(true)
-      setTimeout(() => setCopied(false), 1500)
+      setToast('Link copied: it opens this position and goal')
     } catch {
       window.prompt('Copy this link', url)
     }
+    setTimeout(() => setToast(null), 2200)
   }
 
   return (
-    <div className="flex h-full flex-col bg-slate-50 text-slate-800">
-      <header className="flex items-center gap-3 border-b border-slate-200 bg-white px-4 py-2.5 sm:px-6">
-        <h1 className="text-lg font-semibold tracking-tight">Curling Shot Planner</h1>
-        <span className="hidden text-xs text-slate-400 sm:inline">
-          physics-based shot search · championship ice
-        </span>
-        <div className="ml-auto flex items-center gap-1 text-sm">
-          <button
-            className="rounded px-2 py-1 text-slate-500 hover:bg-slate-100 disabled:opacity-30"
-            onClick={undo}
-            disabled={!canUndo}
-            title="Undo (Ctrl+Z)"
-          >
-            ↶ Undo
-          </button>
-          <button
-            className="rounded px-2 py-1 text-slate-500 hover:bg-slate-100 disabled:opacity-30"
-            onClick={redo}
-            disabled={!canRedo}
-            title="Redo (Ctrl+Shift+Z)"
-          >
-            ↷ Redo
-          </button>
-          <button
-            className="rounded px-2 py-1 text-slate-500 hover:bg-slate-100"
-            onClick={share}
-            title="Copy a link to this position and goal"
-          >
-            {copied ? 'Link copied' : 'Share'}
-          </button>
-          <button
-            className="rounded px-2 py-1 text-slate-500 hover:bg-slate-100"
-            onClick={() => setHelp(true)}
-            title="Help (?)"
-          >
-            ?
-          </button>
-        </div>
-      </header>
-
-      <main className="flex min-h-0 flex-1 flex-col lg:flex-row">
-        <SheetArea>
-          <PlaybackBar />
-          <Welcome onHelp={() => setHelp(true)} />
-        </SheetArea>
-
-        <aside className="w-full space-y-6 overflow-y-auto border-slate-200 bg-white p-5 lg:w-[380px] lg:shrink-0 lg:border-l">
-          <div className="space-y-3">
-            <div className="flex items-center gap-2 text-sm">
-              <span className="text-slate-500">To throw</span>
-              <div className="flex-1">
-                <Segmented
-                  options={(['red', 'yellow'] as const).map((t) => [
-                    t,
-                    <span key={t} className="inline-flex items-center gap-1.5">
-                      <span className={`size-2.5 rounded-full ${TEAM_DOT[t]}`} />
-                      {TEAM_LABEL[t]}
-                    </span>,
-                  ])}
-                  value={team}
-                  onChange={setTeam}
-                />
-              </div>
+    <TooltipProvider>
+      <PlanProvider>
+        <div className="flex h-full flex-col bg-[#0b1220] text-slate-200">
+          <header className="flex h-14 shrink-0 items-center gap-3 border-b border-white/[0.06] bg-[#0d1423]/90 px-4 backdrop-blur sm:px-5">
+            <Logo />
+            <div className="min-w-0">
+              <h1 className="truncate text-[15px] font-semibold tracking-tight text-white">
+                Curling Shot Planner
+              </h1>
+              <p className="hidden truncate text-[11px] text-slate-500 sm:block">
+                Physics-based shot search · calibrated to championship ice
+              </p>
             </div>
-            <nav className="flex border-b border-slate-200 text-sm" aria-label="Mode">
-              {MODES.map(([m, label], i) => (
-                <button
-                  key={m}
-                  onClick={() => setMode(m)}
-                  className={`-mb-px flex-1 border-b-2 px-2 py-2 transition ${
-                    mode === m
-                      ? 'border-house-blue font-medium text-house-blue'
-                      : 'border-transparent text-slate-500 hover:text-slate-700'
-                  }`}
-                >
-                  {label} <kbd className="ml-0.5 text-[10px] text-slate-400">{i + 1}</kbd>
-                </button>
-              ))}
-            </nav>
-          </div>
+            <div className="ml-auto flex items-center gap-0.5">
+              <IconButton
+                label="Undo"
+                shortcut="Ctrl Z"
+                side="bottom"
+                onClick={undo}
+                disabled={!canUndo}
+              >
+                <Undo2 className="size-[18px]" />
+              </IconButton>
+              <IconButton
+                label="Redo"
+                shortcut="Ctrl Shift Z"
+                side="bottom"
+                onClick={redo}
+                disabled={!canRedo}
+              >
+                <Redo2 className="size-[18px]" />
+              </IconButton>
+              <span className="mx-1.5 h-5 w-px bg-white/10" />
+              <IconButton
+                label="Copy a link to this position and goal"
+                side="bottom"
+                onClick={share}
+              >
+                <Share2 className="size-[18px]" />
+              </IconButton>
+              <IconButton
+                label="How it works and shortcuts"
+                shortcut="?"
+                side="bottom"
+                onClick={() => setHelp(true)}
+              >
+                <CircleHelp className="size-[18px]" />
+              </IconButton>
+            </div>
+          </header>
 
-          {mode === 'setup' && <SetupPanel />}
-          {/* Kept mounted so suggestions and the search survive switching tabs. */}
-          <div hidden={mode !== 'plan'}>
-            <GoalPanel />
-          </div>
-          {mode === 'throw' && <ThrowPanel />}
+          <main className="flex min-h-0 flex-1 flex-col lg:flex-row">
+            <SheetArea>
+              <PlaybackBar />
+              <Welcome onHelp={() => setHelp(true)} />
+            </SheetArea>
 
-          <Panel title="The end so far">
-            <ScoreCard />
-          </Panel>
-        </aside>
-      </main>
+            <aside className="flex w-full flex-col border-white/[0.06] bg-[#0f1626] lg:w-[400px] lg:shrink-0 lg:border-l">
+              <div className="space-y-3 border-b border-white/[0.06] px-5 pt-4 pb-4">
+                <div className="flex items-center gap-3">
+                  <span className="text-[11px] font-semibold tracking-[0.08em] text-slate-500 uppercase">
+                    To throw
+                  </span>
+                  <div className="flex-1">
+                    <Segmented
+                      options={(['red', 'yellow'] as const).map((t) => ({
+                        value: t,
+                        label: (
+                          <span className="inline-flex items-center gap-2">
+                            <span className={`size-2.5 rounded-full ${TEAM_DOT[t]}`} />
+                            {TEAM_LABEL[t]}
+                          </span>
+                        ),
+                        tooltip: `${TEAM_LABEL[t]} throws next (T to switch)`,
+                      }))}
+                      value={team}
+                      onChange={setTeam}
+                    />
+                  </div>
+                </div>
+                <nav aria-label="Mode">
+                  <Segmented
+                    options={MODES.map(([m, label], i) => {
+                      const Icon = MODE_ICONS[m]
+                      return {
+                        value: m,
+                        label: (
+                          <>
+                            <Icon className="size-3.5" />
+                            {label}
+                          </>
+                        ),
+                        tooltip: (
+                          <span className="inline-flex items-center gap-2">
+                            {MODE_TIPS[m]}
+                            <Kbd>{i + 1}</Kbd>
+                          </span>
+                        ),
+                      }
+                    })}
+                    value={mode}
+                    onChange={setMode}
+                  />
+                </nav>
+              </div>
 
-      {help && <HelpDialog onClose={() => setHelp(false)} />}
-    </div>
+              <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5">
+                {mode === 'setup' && <SetupPanel />}
+                {mode === 'plan' && <GoalPanel />}
+                {mode === 'throw' && <ThrowPanel />}
+              </div>
+
+              <ActionBar />
+            </aside>
+          </main>
+
+          {help && <HelpDialog onClose={() => setHelp(false)} />}
+          <Toast message={toast} />
+        </div>
+      </PlanProvider>
+    </TooltipProvider>
   )
 }
+
+/** The app mark: a house seen from above. */
+const Logo = () => (
+  <svg
+    viewBox="0 0 32 32"
+    className="size-8 shrink-0 drop-shadow-[0_0_10px_rgba(59,130,246,0.5)]"
+    aria-hidden
+  >
+    <rect width="32" height="32" rx="8" fill="#111a2e" />
+    <circle cx="16" cy="16" r="11" fill="#2b6cb0" />
+    <circle cx="16" cy="16" r="7.3" fill="#fff" />
+    <circle cx="16" cy="16" r="3.7" fill="#d23f4a" />
+    <circle cx="16" cy="16" r="1.2" fill="#fff" />
+  </svg>
+)

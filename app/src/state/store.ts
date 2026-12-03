@@ -242,7 +242,7 @@ export const useApp = create<AppState>()((set, get) => {
 
     throwShot: () => {
       const { position, team, shot } = get()
-      const result = simulateShot(position, toShot(shot), team, { frameInterval: 1 / 30 })
+      const result = simulateShot(position, toShot(shot), team, { frameInterval: 1 / 60 })
       push({ position: result.final, angles: result.angles, selectedId: null, hoverShot: null })
       set({ playback: { before: position, result, t: 0, playing: true }, lastResult: result })
     },

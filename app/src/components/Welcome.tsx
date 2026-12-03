@@ -42,11 +42,11 @@ export function Welcome({ onHelp }: { onHelp: () => void }) {
     ],
   ]
   return (
-    <div className="absolute bottom-3 left-3 z-10 w-[300px] space-y-3 rounded-lg bg-white/95 p-4 text-sm shadow-lg ring-1 ring-slate-900/5">
+    <div className="fade-in absolute bottom-4 left-4 z-10 w-[310px] space-y-3.5 rounded-2xl bg-slate-950/85 p-4 text-sm shadow-[0_24px_60px_-12px_rgba(0,0,0,0.85)] ring-1 ring-white/10 backdrop-blur-xl">
       <div className="flex items-start justify-between gap-2">
-        <h2 className="font-semibold text-slate-800">Plan a curling shot in three steps</h2>
+        <h2 className="font-semibold text-white">Plan a curling shot in three steps</h2>
         <button
-          className="text-slate-400 hover:text-slate-700"
+          className="rounded-md p-1 text-slate-500 transition hover:bg-white/10 hover:text-white"
           onClick={close}
           aria-label="Dismiss"
         >
@@ -56,23 +56,31 @@ export function Welcome({ onHelp }: { onHelp: () => void }) {
       <ol className="space-y-2">
         {steps.map(([title, text, go], i) => (
           <li key={title}>
-            <button className="flex gap-2.5 text-left" onClick={go}>
-              <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-house-blue text-xs font-medium text-white">
+            <button
+              className="group flex w-full gap-3 rounded-lg p-1.5 text-left transition hover:bg-white/[0.06]"
+              onClick={go}
+            >
+              <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-blue-500 text-xs font-semibold text-white shadow-[0_0_12px_rgba(59,130,246,0.7)]">
                 {i + 1}
               </span>
               <span>
-                <span className="block font-medium text-slate-700">{title}</span>
-                <span className="block text-xs text-slate-500">{text}</span>
+                <span className="block font-medium text-slate-100">{title}</span>
+                <span className="block text-xs text-slate-400 group-hover:text-slate-300">
+                  {text}
+                </span>
               </span>
             </button>
           </li>
         ))}
       </ol>
       <div className="flex justify-between text-xs">
-        <button className="text-house-blue hover:underline" onClick={onHelp}>
+        <button className="text-sky-300 transition hover:text-sky-200" onClick={onHelp}>
           How it works and shortcuts
         </button>
-        <button className="rounded bg-slate-800 px-2.5 py-1 font-medium text-white" onClick={close}>
+        <button
+          className="rounded-md bg-white px-3 py-1 font-semibold text-slate-900 transition hover:bg-slate-200 active:scale-95"
+          onClick={close}
+        >
           Got it
         </button>
       </div>

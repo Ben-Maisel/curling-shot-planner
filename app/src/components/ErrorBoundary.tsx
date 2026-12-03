@@ -15,18 +15,18 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { error: E
   render() {
     if (!this.state.error) return this.props.children
     return (
-      <div className="flex h-full items-center justify-center bg-slate-50 p-6">
-        <div className="max-w-md space-y-3 rounded-xl bg-white p-6 shadow">
+      <div className="flex h-full items-center justify-center bg-[#0b1220] p-6">
+        <div className="max-w-md space-y-3 rounded-2xl bg-[#0f1626] p-6 text-slate-200 shadow-2xl ring-1 ring-white/10">
           <h1 className="text-lg font-semibold">Something went wrong</h1>
-          <p className="text-sm text-slate-600">
+          <p className="text-sm text-slate-400">
             The planner hit an error it couldn't recover from. Starting over usually fixes it; if it
             came from a shared link, the link may be damaged.
           </p>
-          <pre className="overflow-x-auto rounded bg-slate-100 p-2 text-xs text-slate-500">
+          <pre className="overflow-x-auto rounded bg-black/30 p-2 text-xs text-slate-400">
             {this.state.error.message}
           </pre>
           <button
-            className="rounded-md bg-slate-800 px-3 py-1.5 text-sm font-medium text-white"
+            className="rounded-lg bg-blue-500 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-400"
             onClick={() => {
               window.location.hash = ''
               window.location.reload()

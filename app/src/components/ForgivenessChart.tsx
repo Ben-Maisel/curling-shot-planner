@@ -13,8 +13,8 @@ import { useEffect, useRef } from 'react'
 const W = 236
 const H = 200
 const PAD = { left: 18, right: 6, top: 6, bottom: 18 }
-const OK = '#10b981'
-const MISS = '#e2e8f0'
+const OK = '#34d399'
+const MISS = 'rgba(255, 255, 255, 0.06)'
 
 /** The contiguous run of successes through the middle of a line of cells, as offsets. */
 const window1d = (ok: readonly boolean[], offsets: readonly number[]): [number, number] | null => {
@@ -90,7 +90,7 @@ export function ForgivenessChart({
     const sy = h / (map.speedOffsets.at(-1)! - map.speedOffsets[0]!)
     const cx = PAD.left + w / 2
     const cy = PAD.top + h / 2
-    ctx.strokeStyle = '#0f172a'
+    ctx.strokeStyle = '#f8fafc'
     ctx.lineWidth = 1.25
     for (const k of [1, 2]) {
       ctx.setLineDash(k === 1 ? [] : [3, 3])
@@ -109,10 +109,10 @@ export function ForgivenessChart({
     ctx.setLineDash([])
     ctx.beginPath()
     ctx.arc(cx, cy, 3, 0, Math.PI * 2)
-    ctx.fillStyle = '#0f172a'
+    ctx.fillStyle = '#f8fafc'
     ctx.fill()
 
-    ctx.fillStyle = '#64748b'
+    ctx.fillStyle = '#94a3b8'
     ctx.font = '10px system-ui, sans-serif'
     ctx.textAlign = 'center'
     ctx.fillText('← aimed left', PAD.left + w * 0.22, H - 5)
@@ -134,31 +134,31 @@ export function ForgivenessChart({
           : 'Weight and line matter about equally.'
 
   return (
-    <figure className="space-y-2 rounded-md border border-slate-200 bg-slate-50/60 p-3">
+    <figure className="space-y-2.5 rounded-xl bg-black/25 p-3.5 ring-1 ring-white/[0.07]">
       <figcaption className="space-y-1">
         <div className="flex items-baseline justify-between">
-          <span className="text-xs font-medium text-slate-700">How forgiving is it?</span>
+          <span className="text-xs font-semibold text-slate-100">How forgiving is it?</span>
           {successProbability !== undefined && (
-            <span className="text-xs text-slate-500">
+            <span className="text-xs text-slate-400">
               works{' '}
-              <span className="font-semibold text-slate-800">
+              <span className="font-semibold text-white">
                 {Math.round(successProbability * 100)}%
               </span>{' '}
               of the time
             </span>
           )}
         </div>
-        <p className="text-xs text-slate-600">{verdict}</p>
-        <dl className="grid grid-cols-2 gap-x-3 text-[11px] text-slate-500">
+        <p className="text-xs text-sky-200">{verdict}</p>
+        <dl className="grid grid-cols-2 gap-x-3 text-[11px] text-slate-400">
           <div>
             <dt className="inline">Weight: </dt>
-            <dd className="inline font-medium text-slate-700 tabular-nums">
+            <dd className="inline font-medium text-slate-100 tabular-nums">
               {weight ? range(weight, map.speedOffsets, pct) : 'no margin'}
             </dd>
           </div>
           <div>
             <dt className="inline">Line: </dt>
-            <dd className="inline font-medium text-slate-700 tabular-nums">
+            <dd className="inline font-medium text-slate-100 tabular-nums">
               {line ? range(line, map.aimOffsets, deg) : 'no margin'}
             </dd>
           </div>
@@ -170,10 +170,10 @@ export function ForgivenessChart({
           <span className="size-2.5 rounded-sm" style={{ background: OK }} /> still works
         </span>
         <span className="inline-flex items-center gap-1">
-          <span className="size-2.5 rounded-sm" style={{ background: MISS }} /> misses
+          <span className="size-2.5 rounded-sm bg-white/10 ring-1 ring-white/10" /> misses
         </span>
         <span className="inline-flex items-center gap-1">
-          <span className="size-2.5 rounded-full border border-slate-900" /> typical throws
+          <span className="size-2.5 rounded-full border border-slate-200" /> typical throws
         </span>
       </p>
     </figure>

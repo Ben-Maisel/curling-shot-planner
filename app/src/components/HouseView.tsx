@@ -18,7 +18,7 @@ import {
   type Vec2,
 } from '@curling/engine'
 import { useMemo, useRef, useState } from 'react'
-import { pathOf, sampleFrames } from '../playback.ts'
+import { buildTracks, pathOf, sampleFrames, trackUpTo } from '../playback.ts'
 import {
   HOUSE_END_VIEW,
   type DrawableStone,
@@ -95,7 +95,9 @@ export function HouseView({
   const shotInput = useApp((s) => s.shot)
   const goal = useApp((s) => s.goal)
   const hoverShot = useApp((s) => s.hoverShot)
-  const playback = useApp((s) => s.playback)
+  // Only the recorded throw, not the replay time: frames are drawn by the canvas's own
+  // animation loop, so the replay doesn't re-render React sixty times a second.
+  const result = useApp((s) => s.playback?.result ?? null)
   const suggestionLoaded = useApp((s) => s.suggestionLoaded)
   const selectedId = useApp((s) => s.selectedId)
 
@@ -107,14 +109,14 @@ export function HouseView({
   const resolved = useMemo(() => resolveGoal(goal, shown, team), [goal, shown, team])
 
   const previews = useMemo(() => {
-    if (playback || mode === 'setup') return null
+    if (result || mode === 'setup') return null
     // While a suggestion is hovered, show only its path, not the one being aimed.
     if (hoverShot) return { main: null, alt: predict(position, hoverShot, team) }
     if (mode === 'plan' && !suggestionLoaded) return null
     return { main: predict(position, currentShot({ shot: shotInput }), team), alt: null }
-  }, [playback, mode, position, shotInput, team, hoverShot, suggestionLoaded])
+  }, [result, mode, position, shotInput, team, hoverShot, suggestionLoaded])
 
-  const scene: Scene = useMemo(() => {
+  const overlay: Overlay = useMemo(() => {
     let overlay: Overlay = { selectedId: mode === 'setup' ? (selectedId ?? undefined) : undefined }
     if (hoverId) overlay = { ...overlay, hoverId }
     if (mode === 'plan' && !overview) {
@@ -132,46 +134,56 @@ export function HouseView({
       }
     }
 
-    if (playback) {
-      const { frames, thrownId } = playback.result as typeof playback.result & {
-        frames: NonNullable<typeof playback.result.frames>
-      }
-      const first = new Map(frames[0]!.stones.map((s) => [s.id, s]))
-      const last = new Map(frames.at(-1)!.stones.map((s) => [s.id, s]))
-      const moved = [...first.keys()].filter((id) => {
-        const a = first.get(id)!
-        const b = last.get(id)
-        return id === thrownId || !b || Math.hypot(a.x - b.x, a.y - b.y) > 0.005
-      })
-      const stones = sampleFrames(frames, playback.t)
-      return {
-        stones,
-        thrown: stones.find((s) => s.id === thrownId),
-        trails: moved.map((id) => ({
-          points: pathOf(frames, id, playback.t),
-          thrown: id === thrownId,
-        })),
-        overlay,
-      }
-    }
-    return {
+    return overlay
+  }, [mode, overview, resolved, selectedId, hoverId])
+
+  const base = view ?? HOUSE_END_VIEW
+
+  const scene: Scene = useMemo(
+    () => ({
       stones: stonesAtRest(position, angles),
       preview: previews?.main?.path,
       ghosts: (previews?.alt ?? previews?.main)?.ghosts,
       altPreview: previews?.alt?.path,
       overlay,
-    }
-  }, [mode, overview, resolved, selectedId, hoverId, playback, position, angles, previews])
+    }),
+    [position, angles, previews, overlay],
+  )
 
-  // During a replay the house view follows the thrown stone down the sheet, keeping
-  // it a little behind the middle of the view, and settles on the house as it arrives.
-  const base = view ?? HOUSE_END_VIEW
-  const thrown = 'thrown' in scene ? (scene.thrown as DrawableStone | undefined) : undefined
-  const lead = 0.45 * (base.maxY - base.minY)
-  const shownView =
-    !overview && thrown && thrown.y - lead < base.minY
-      ? { ...base, minY: thrown.y - lead, maxY: base.maxY - (base.minY - (thrown.y - lead)) }
-      : base
+  // The replay, as a function of time. Paths are precomputed once per throw.
+  // The house view follows the thrown stone down the sheet, keeping it a little
+  // behind the middle of the view, and settles on the house as it arrives.
+  const animate = useMemo(() => {
+    if (!result?.frames) return undefined
+    const frames = result.frames
+    const thrownId = result.thrownId
+    const first = new Map(frames[0]!.stones.map((st) => [st.id, st]))
+    const last = new Map(frames.at(-1)!.stones.map((st) => [st.id, st]))
+    const moved = [...first.keys()].filter((id) => {
+      const a = first.get(id)!
+      const b = last.get(id)
+      return id === thrownId || !b || Math.hypot(a.x - b.x, a.y - b.y) > 0.005
+    })
+    const tracks = buildTracks(frames, moved)
+    const lead = 0.45 * (base.maxY - base.minY)
+    return (t: number) => {
+      const stones = sampleFrames(frames, t)
+      const thrown = stones.find((st) => st.id === thrownId)
+      const shift =
+        !overview && thrown && thrown.y - lead < base.minY ? thrown.y - lead - base.minY : 0
+      return {
+        scene: {
+          stones,
+          trails: moved.map((id) => ({
+            points: trackUpTo(tracks.get(id)!, t),
+            thrown: id === thrownId,
+          })),
+          overlay,
+        },
+        view: shift ? { ...base, minY: base.minY + shift, maxY: base.maxY + shift } : base,
+      }
+    }
+  }, [result, overlay, base, overview])
 
   /** The stone under the pointer, with a minimum on-screen target size. */
   const stoneAt = (p: Vec2, scale: number) => {
@@ -248,7 +260,9 @@ export function HouseView({
   return (
     <SheetCanvas
       scene={scene}
-      view={shownView}
+      view={base}
+      animate={animate}
+      time={replayTime}
       orientation={orientation}
       label={overview ? 'Whole sheet overview' : 'House end of the sheet'}
       onPointer={overview ? undefined : onPointer}
@@ -256,3 +270,5 @@ export function HouseView({
     />
   )
 }
+
+const replayTime = () => useApp.getState().playback?.t ?? 0
