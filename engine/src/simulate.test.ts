@@ -177,3 +177,44 @@ describe('simulate', () => {
       for (const s of f.stones) expect(Math.abs(s.x) + STONE_RADIUS).toBeLessThan(HALF_WIDTH)
   })
 })
+
+describe('adaptive steps', () => {
+  const fine = { dt: 0.002, maxStep: 0.002 }
+  const restOf = (r: ReturnType<typeof simulateShot>, id: string) =>
+    r.final.stones.find((s) => s.id === id)?.pos
+
+  it('long steps on an open sheet land within a millimeter of a fine fixed step', () => {
+    for (const shot of [
+      { speed: DRAW_SPEED, angle: deg(-2.4), turn: 'cw' as const },
+      { speed: 1.8, angle: deg(1.5), turn: 'ccw' as const },
+    ]) {
+      const a = simulateShot(EMPTY, shot, 'red', fine)
+      const b = simulateShot(EMPTY, shot, 'red')
+      expect(distance(restOf(a, a.thrownId)!, restOf(b, b.thrownId)!)).toBeLessThan(0.001)
+    }
+  })
+
+  it('collisions still resolve the same way', () => {
+    const state: GameState = {
+      stones: [
+        restingStone('y', 'yellow', vec(0.1, 0)),
+        restingStone('g', 'yellow', vec(-0.5, -3)),
+      ],
+    }
+    const shot = { speed: 2.4, angle: deg(-1.6), turn: 'cw' as const }
+    const a = simulateShot(state, shot, 'red', fine)
+    const b = simulateShot(state, shot, 'red')
+    expect(a.collisions.length).toBeGreaterThan(0)
+    expect(b.collisions.map((c) => c.b)).toEqual(a.collisions.map((c) => c.b))
+    expect(b.removed.map((r) => r.id).sort()).toEqual(a.removed.map((r) => r.id).sort())
+    for (const s of a.final.stones) expect(distance(s.pos, restOf(b, s.id)!)).toBeLessThan(0.01)
+  })
+
+  it('recording frames keeps fixed steps, so animation is smooth', () => {
+    const r = simulateShot(EMPTY, { speed: DRAW_SPEED, angle: 0, turn: 'cw' }, 'red', {
+      frameInterval: 0.05,
+    })
+    const gaps = r.frames!.slice(1).map((f, i) => f.time - r.frames![i]!.time)
+    expect(Math.max(...gaps.slice(0, -1))).toBeLessThan(0.05 + 0.011)
+  })
+})

@@ -83,12 +83,15 @@ Users need to state what they want. A goal is a weighted list of terms, each giv
 
 Search space: v0 (continuous), aim angle (continuous), spin ∈ {in-turn, out-turn} (discrete), plus spin rate if we want a third continuous variable.
 
-- [ ] Run separately for each spin direction
-- [ ] Stage 1, global: coarse grid / Latin hypercube over (v0, angle), using fast final-state sims
-- [ ] Stage 2, local: Nelder-Mead or CMA-ES from the best few seeds
-- [ ] **Robust mode (strong paper angle):** optimize _expected_ loss under execution noise (σ_v, σ_angle from published or estimated human error) via Monte Carlo, and report a **success probability** per shot. "Best shot" vs. "safest shot" is a good result to show.
-- [ ] Return the top K distinct shots with success %, so the UI can show alternatives
-- [ ] Run in a Web Worker with progress messages and cancellation; target < 2 s per search
+Implemented in `engine/src/optimize.ts`; write-up in `analysis/OPTIMIZER.md`.
+
+- [x] Run separately for each spin direction (in parallel, one Web Worker per turn)
+- [x] Stage 1, global: 18 × 33 grid over (v², angle) with a coarse step
+- [x] Stage 2, local: Nelder–Mead from the best few well-separated grid points
+- [x] **Robust mode:** Nelder–Mead on _expected_ loss under release error (1% speed, 0.1° aim) using common random numbers from a symmetric Fibonacci lattice; success probability per shot. Best vs. safest (`analysis/optimizer.py`): e.g. "lie two" goes from a 54% draw to a 100% takeout
+- [x] Return the top K distinct shots with success %, always including each turn's best
+- [x] Web Worker with progress and cancellation; adaptive long steps for isolated stones (4–6× faster); ~1.2–2 s per search once warm
+- [x] Minimal "Plan a shot" panel (goal list, stone picker, results that load into the throw controls); full goal mode is Phase 6
 
 ### Phase 6: UI / UX (≈ 4–5 days, overlaps with phases 2–5)
 

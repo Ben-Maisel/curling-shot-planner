@@ -25,6 +25,7 @@ import {
   type ButtonHTMLAttributes,
   type ReactNode,
 } from 'react'
+import { PlanPanel } from './components/PlanPanel.tsx'
 import { SheetCanvas } from './components/SheetCanvas.tsx'
 import { pathOf, sampleFrames } from './playback.ts'
 import { FULL_SHEET_VIEW, HOUSE_END_VIEW, type DrawableStone } from './render/drawSheet.ts'
@@ -179,7 +180,7 @@ export default function App() {
     <div className="flex h-full flex-col bg-slate-50 text-slate-800">
       <header className="flex items-center justify-between border-b border-slate-200 bg-white px-6 py-3">
         <h1 className="text-lg font-semibold tracking-tight">Curling Shot Planner</h1>
-        <span className="text-xs text-slate-400">Phase 3 · calibrated physics</span>
+        <span className="text-xs text-slate-400">Phase 5 · shot optimizer</span>
       </header>
 
       <div className="flex min-h-0 flex-1">
@@ -191,6 +192,19 @@ export default function App() {
         </section>
 
         <aside className="w-80 shrink-0 space-y-6 overflow-y-auto border-l border-slate-200 bg-white p-5">
+          <Panel title="Plan a shot">
+            <PlanPanel
+              state={state}
+              team={team}
+              disabled={busy}
+              onPick={(s) => {
+                setTurn(s.turn)
+                setSpeed(s.speed)
+                setAimDeg((s.angle * 180) / Math.PI)
+              }}
+            />
+          </Panel>
+
           <Panel title="Throw">
             <Segmented
               options={[
@@ -228,8 +242,8 @@ export default function App() {
             <Slider
               label="Aim"
               value={aimDeg}
-              min={-4}
-              max={4}
+              min={-6}
+              max={6}
               step={0.01}
               onChange={setAimDeg}
               display={`${aimDeg > 0 ? '+' : ''}${aimDeg.toFixed(2)}° ${aimDeg < 0 ? 'left' : aimDeg > 0 ? 'right' : ''}`}

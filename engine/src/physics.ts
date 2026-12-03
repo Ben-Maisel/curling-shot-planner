@@ -167,3 +167,39 @@ export const freeMotion = (b: Body, p: PhysicsParams, dt: number): StepResult =>
     w,
   }
 }
+
+/** Spin after `h` seconds of running-band friction (see `freeMotion`). */
+const decaySpin = (w: number, aFric: number, speed: number, bandRadius: number, h: number) => {
+  if (w === 0) return 0
+  const dw = (aFric * Math.abs(w) * h) / (speed + bandRadius * Math.abs(w))
+  return Math.abs(w) <= dw ? 0 : w - Math.sign(w) * dw
+}
+
+/**
+ * Like `freeMotion`, but second-order accurate (explicit midpoint), for long steps
+ * of a stone that is far from every other stone. Only valid while the stone is
+ * fast enough not to stop within the step; the simulator falls back to
+ * `freeMotion` at normal steps near other stones and at low speed.
+ */
+export const freeMotionMidpoint = (b: Body, p: PhysicsParams, h: number): StepResult => {
+  const acc = (vx: number, vy: number, w: number) => {
+    const speed = Math.hypot(vx, vy)
+    const aFric = frictionAt(p, speed) * p.g
+    const aCurl = (w / (Math.abs(w) + p.curlOmegaHalf)) * curlAt(p, speed)
+    const ux = vx / speed
+    const uy = vy / speed
+    return { ax: -aFric * ux - aCurl * uy, ay: -aFric * uy + aCurl * ux, aFric, speed }
+  }
+  const a0 = acc(b.vx, b.vy, b.w)
+  const vxh = b.vx + 0.5 * a0.ax * h
+  const vyh = b.vy + 0.5 * a0.ay * h
+  const wh = decaySpin(b.w, a0.aFric, a0.speed, p.bandRadius, 0.5 * h)
+  const ah = acc(vxh, vyh, wh)
+  return {
+    dx: vxh * h,
+    dy: vyh * h,
+    vx: b.vx + ah.ax * h,
+    vy: b.vy + ah.ay * h,
+    w: decaySpin(b.w, ah.aFric, ah.speed, p.bandRadius, h),
+  }
+}
