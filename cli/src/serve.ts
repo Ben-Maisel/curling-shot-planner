@@ -11,13 +11,17 @@
  *   simulate    { state, shot, team, params?, dt? }        -> ShotResult without frames
  *   evaluate    { goal, state, shot, team, params?, dt? }  -> Evaluation (+ thrown stone's rest)
  *   optimize    { goal, state, team, params?, options? }   -> OptimizeResult
+ *   monteCarlo  { goal, state, team, shot, noise, n, seed?, params? } -> MonteCarloResult
+ *   bruteForce  { goal, state, team, params?, options? }   -> BruteForceResult
  *   defaults    {}                                         -> PhysicsParams
  *
  * Errors come back as { "error": message } on the same line.
  */
 import {
   DEFAULT_PARAMS,
+  bruteForce,
   evaluateShot,
+  monteCarlo,
   optimize,
   shotStats,
   simulateShot,
@@ -44,6 +48,25 @@ type Request =
   | ({ op: 'speedToStop'; targetY: number; turn?: Turn; spinRate?: number } & Common)
   | ({ op: 'simulate'; state: GameState; shot: Shot; team: Team } & Common)
   | ({ op: 'evaluate'; goal: Goal; state: GameState; shot: Shot; team: Team } & Common)
+  | {
+      op: 'monteCarlo'
+      goal: Goal
+      state: GameState
+      team: Team
+      shot: Shot
+      noise: { speed: number; aim: number }
+      n: number
+      seed?: number
+      params?: Partial<PhysicsParams>
+    }
+  | {
+      op: 'bruteForce'
+      goal: Goal
+      state: GameState
+      team: Team
+      params?: Partial<PhysicsParams>
+      options?: Parameters<typeof bruteForce>[1]
+    }
   | {
       op: 'optimize'
       goal: Goal
@@ -86,6 +109,19 @@ const handle = (req: Request): unknown => {
     }
     case 'optimize':
       return optimize(
+        { goal: req.goal, state: req.state, team: req.team, params: req.params },
+        req.options,
+      )
+    case 'monteCarlo':
+      return monteCarlo(
+        { goal: req.goal, state: req.state, team: req.team, params: req.params },
+        req.shot,
+        req.noise,
+        req.n,
+        req.seed,
+      )
+    case 'bruteForce':
+      return bruteForce(
         { goal: req.goal, state: req.state, team: req.team, params: req.params },
         req.options,
       )

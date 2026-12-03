@@ -107,9 +107,13 @@ Implemented in `engine/src/optimize.ts`; write-up in `analysis/OPTIMIZER.md`.
 
 ### Phase 7: Batch experiments for the paper (≈ 2 days)
 
-- [ ] `/cli` scripts: run thousands of randomized scenarios / noise draws → JSON/CSV
-- [ ] Analyses: success probability by shot type and by house configuration; how much robustness costs (expected outcome of the best-case shot vs. the robust shot); sensitivity of each shot type to speed vs. line error; compare against real-world shot percentages if data is found
-- [ ] Export figures and tables
+Write-up in `analysis/EXPERIMENTS.md`.
+
+- [x] Batch runner: 937 real game situations from CurlIT (perfect-rated throws, observed outcome = intent) on 12 parallel engine processes; engine `monteCarlo` and `bruteForce`; 6.6 M simulations, resumable (`analysis/experiments.py`)
+- [x] Success by shot type and by house configuration (guards in front, stones in play), bootstrap CIs; best vs. robust shot (+14 points, CI 13–15); speed-only vs. aim-only error (placement shots fail on weight, hits on line); half / double error
+- [x] Compared with real execution ratings: removal shots rank like real games (ρ = 0.90), placement shots don't (no sweeping, strict tolerance)
+- [x] Optimizer vs. exhaustive grid on 234 scenarios: as good or better in 97%
+- [x] Figures and tables (`analysis/experiments_report.py` → `results/experiments*.{json,csv}`, `figures/experiments_*.png`)
 
 ### Phase 8: Polish, deploy, docs (≈ 1–2 days)
 
