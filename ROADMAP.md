@@ -33,7 +33,7 @@ An interactive web app: set up stones in the house, describe the outcome you wan
 
 - [x] Init git repo + GitHub, npm workspaces, TS config, oxlint/Prettier
 - [x] Scaffold `/app` with Vite React-TS; scaffold `/engine` with Vitest
-- [ ] Netlify site connected to the repo, so the "hello world" deploys on day 1 (`netlify.toml` done; connect the site in the Netlify dashboard)
+- [x] Netlify site connected to the repo: https://curling-shot-planner-app.netlify.app
 - [x] GitHub Actions: typecheck + test on PR
 
 ### Phase 1: Sheet & stone model (≈ 1 day)
@@ -68,14 +68,16 @@ An interactive web app: set up stones in the house, describe the outcome you wan
 
 ### Phase 4: Target specification + objective functions (≈ 2 days)
 
-Users need to state what they want. Support a small set of goal types, each mapped to a numeric loss:
+Users need to state what they want. A goal is a weighted list of terms, each giving a loss in meters and a pass/fail test (`engine/src/goals.ts`, write-up in `analysis/GOALS.md`):
 
-- [ ] **Draw to a spot:** distance from the thrown stone's final position to the clicked target
-- [ ] **Take out stone X:** X must end out of play; tie-break on where the shooter stops (hit-and-stay vs. hit-and-roll)
-- [ ] **Guard:** stop in a region in front of the house
-- [ ] **Raise / tap back stone X to a spot**
-- [ ] **Composite "house state":** e.g. "we're shot rock", "we score 2", "keep stone Y in place" as weighted penalty terms
-- [ ] Constraint penalties: the thrown stone must cross the hog line, must not displace protected stones
+- [x] **Draw to a spot:** distance from the thrown stone's final position to the target
+- [x] **Take out stone X:** X must end out of play; optional shooter outcome (hit-and-stay, hit-and-roll to a spot, peel)
+- [x] **Guard:** stop in a region in front of the house (center / left / right presets)
+- [x] **Raise / tap back stone X to a spot**
+- [x] **Composite "house state":** lie shot / lie n, keep stone Y in place, combined with weights
+- [x] Constraint penalties: hog-line rule on every goal; protected stones
+- [x] Loss shaping so a search can follow a miss: the simulator records the closest approach to every stone; tiers removed < touched < missed
+- [x] Loss landscapes over speed × aim (`analysis/landscape.py`): one basin per turn in all four test situations; takeouts are a zero-loss plateau, so Phase 5 needs the robust objective to pick a good one
 
 ### Phase 5: Optimizer (≈ 2–3 days)
 

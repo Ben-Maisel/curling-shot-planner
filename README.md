@@ -2,6 +2,8 @@
 
 Set up stones in the house, describe the outcome you want, and the app searches for the shot (speed, aim, spin) that produces it, then animates it. See [ROADMAP.md](ROADMAP.md) for the full plan.
 
+Live: https://curling-shot-planner-app.netlify.app
+
 ## Layout
 
 | Path        | What                                                                                                        |
@@ -25,4 +27,4 @@ Requires Node 22+.
 
 ## Deploy
 
-Netlify builds from the repo root using [netlify.toml](netlify.toml) (`npm run build`, publishes `app/dist`).
+Netlify builds from the repo root using [netlify.toml](netlify.toml) (`npm run build`, publishes `app/dist`). Every push to `main` deploys, and pull requests get deploy previews.
