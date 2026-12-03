@@ -1,0 +1,17 @@
+{
+  "name": "@curling/cli",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Node entry points that run the engine for analysis scripts.",
+  "type": "module",
+  "scripts": {
+    "serve": "node src/serve.ts",
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "dependencies": {
+    "@curling/engine": "*"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6"
+  }
+}

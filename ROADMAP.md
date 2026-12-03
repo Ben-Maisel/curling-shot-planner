@@ -31,35 +31,40 @@ An interactive web app: set up stones in the house, describe the outcome you wan
 
 ### Phase 0: Setup (≈ 0.5 day)
 
-- [ ] Init git repo + GitHub, npm workspaces, TS config, ESLint/Prettier
-- [ ] Scaffold `/app` with Vite React-TS; scaffold `/engine` with Vitest
-- [ ] Netlify site connected to the repo, so the "hello world" deploys on day 1 (`netlify.toml`: build `npm run build -w app`, publish `app/dist`)
-- [ ] GitHub Actions: typecheck + test on PR
+- [x] Init git repo + GitHub, npm workspaces, TS config, oxlint/Prettier
+- [x] Scaffold `/app` with Vite React-TS; scaffold `/engine` with Vitest
+- [ ] Netlify site connected to the repo, so the "hello world" deploys on day 1 (`netlify.toml` done; connect the site in the Netlify dashboard)
+- [x] GitHub Actions: typecheck + test on PR
 
 ### Phase 1: Sheet & stone model (≈ 1 day)
 
-- [ ] Coordinate system: x = across the sheet, y = down the sheet, origin at the button (tee center); meters, seconds, kg
-- [ ] Sheet geometry from WCF rules: house rings (12 ft / 8 ft / 4 ft / button radii), tee line, hog line, back line, side lines, release point
-- [ ] Stone constants: radius ≈ 0.145 m, mass ≈ 19 kg (look up the exact WCF numbers and cite them)
-- [ ] Game-state types: `Stone {id, team, pos, vel, ω}`, `Sheet`, `Shot {v0, angle, spin}`
+- [x] Coordinate system: x = across the sheet, y = down the sheet, origin at the button (tee center); meters, seconds, kg
+- [x] Sheet geometry from WCF rules: house rings (12 ft / 8 ft / 4 ft / button radii), tee line, hog line, back line, side lines, release point
+- [x] Stone constants: radius ≈ 0.145 m, mass ≈ 19 kg (look up the exact WCF numbers and cite them)
+- [x] Game-state types: `Stone {id, team, pos, vel, omega}`, `GameState`, `Shot {speed, angle, turn, spinRate}`; scoring, in-house and in-play rules
+- [x] App renders the house end of the sheet to scale on a canvas, with a demo position and live score
 
 ### Phase 2: Physics engine (≈ 3–4 days; the core of the project)
 
-- [ ] **Translational friction:** constant deceleration μg (μ ≈ 0.01, to be calibrated)
-- [ ] **Curl model:** lateral acceleration perpendicular to velocity, sign from spin direction, growing as the stone slows. Start with a simple empirical model (a_lat = k·sign(ω)/(|v|+ε)), then optionally implement a published one (e.g. the pivot-slide model of Nyberg et al., or the asymmetric-friction models) and compare them in the paper
-- [ ] **Spin decay:** ω decays with friction; a stone stops rotating roughly when it stops translating
-- [ ] **Integrator:** semi-implicit Euler or RK4, fixed dt with sub-stepping; stop when all stones are under a speed threshold
-- [ ] **Collisions:** circle-circle detection (with sub-step/continuous check for fast hits), impulse response with coefficient of restitution e ≈ 0.8–0.9, optional tangential friction to transfer spin
-- [ ] **Boundaries:** stones that touch the side boards or pass the back line are removed; hog-line rule
-- [ ] **Output:** full trajectory frames (for animation) and final state only (fast mode, for the optimizer)
-- [ ] **Tests:** determinism, momentum conserved in collisions, energy never increases, a straight no-spin shot travels in a straight line, mirror symmetry for opposite spin
+- [x] **Translational friction:** constant deceleration μg (μ = 0.0082 default: a draw goes hog-to-hog in ~14 s; to be calibrated)
+- [x] **Curl model:** lateral acceleration perpendicular to velocity, sign from spin direction, growing as the stone slows. Empirical model a_lat = k·f(ω)/(|v|+ε) implemented (draw curls ~1.2 m). Optional later: implement a published one (e.g. the pivot-slide model of Nyberg et al., or the asymmetric-friction models) and compare them in the paper
+- [x] **Spin decay:** ω decays with friction; a stone stops rotating roughly when it stops translating
+- [x] **Integrator:** fixed 10 ms step with exact stopping; results within ~2 mm of a 0.5 ms step
+- [x] **Collisions:** exact time of impact within each step (handles fast hits and freeze chains), impulse response with e = 0.85, Coulomb friction between stones transfers spin
+- [x] **Boundaries:** stones that touch the side boards or pass the back line are removed; hog-line rule
+- [x] **Output:** full trajectory frames (for animation) and final state only (fast mode, for the optimizer)
+- [x] **Tests:** determinism, momentum conserved in collisions, energy never increases, a straight no-spin shot travels in a straight line, mirror symmetry for opposite spin
+- [x] **App (milestone M2):** manual throw with speed/aim/turn controls, live dashed path preview, animated playback with trail, whole-sheet overview, undo
 
 ### Phase 3: Calibration & validation (≈ 2 days; the main statistics content)
 
-- [ ] Gather reference numbers from the literature and broadcast/coaching sources, with citations: hog-to-tee time for draw weight (~13–15 s), total curl for a draw (~1–1.5 m), takeout speeds (~2–4 m/s at release), typical hit restitution
-- [ ] Fit μ and the curl coefficient (scipy least squares) to match those targets
-- [ ] If a shot-level dataset is available (WCF/Olympic shot-by-shot records, academic curling datasets — **verify availability early**), use it to sanity-check shot-type difficulty against the simulator
-- [ ] Sensitivity plots: final position vs. v0 / angle (shows how unforgiving draw weight is)
+- [x] Gather reference numbers with citations (see `analysis/references.py`): a tracked draw trajectory (Jensen & Shegelski 2004), draw hog-to-hog ≈ 15 s on Beijing 2022 ice, curl ≈ 1.2 m (Nyberg et al. 2013), takeouts 6.5–12 s and a measured head-on collision (Leung et al. 2026)
+- [x] Fit the model: speed-dependent friction and a curl exponent added; shape fitted to the tracked draw by indirect inference, level fitted to championship ice, standard errors by the delta method with Stage A uncertainty propagated (`analysis/calibrate.py`)
+- [x] Validate on held-out quantities: mean deceleration, takeout interval times, release speed, rotations, split sensitivity, collision energy loss; friction law disagrees with Nyberg's tow test (documented)
+- [x] Shot-level dataset found: CurlIT positions from the CSAS 2026 Data Challenge (mixed doubles, 26k throws). Loader with a verified coordinate conversion and execution ratings by shot type (`analysis/curlit.py`)
+- [x] Sensitivity: weight matters ~12× more than line; execution-noise scenarios; parameter uncertainty is mostly ice speed, and adjusting weight to the ice leaves ~0.23 m of curl uncertainty (`analysis/sensitivity.py`)
+- [x] Write-up: `analysis/CALIBRATION.md`
+- [x] App shows the hog-to-hog time and where the stone would stop for the chosen weight
 
 ### Phase 4: Target specification + objective functions (≈ 2 days)
 

@@ -1,0 +1,56 @@
+{
+  "tee_draw": {
+    "speed": 1.9450068175792694,
+    "aim_deg": -2.4245302959257784,
+    "rest": [
+      -1.7145363916761295e-05,
+      0.025402720425669316
+    ]
+  },
+  "local": {
+    "length_per_1pct_speed_m": 0.6028771681049723,
+    "line_per_1pct_speed_m": -0.0054865864538799925,
+    "line_per_0.1deg_aim_m": 0.049518130934731994,
+    "length_per_0.1deg_aim_m": 2.9924258702906936e-08
+  },
+  "execution": {
+    "tight": {
+      "speed_sd_pct": 0.5,
+      "aim_sd_deg": 0.05,
+      "p_in_house": 1.0,
+      "p_in_four_foot": 0.9933333333333333,
+      "p_out_of_play": 0.0,
+      "sd_length_m": 0.2774487815122355,
+      "sd_line_m": 0.024370665518361787
+    },
+    "moderate": {
+      "speed_sd_pct": 1.0,
+      "aim_sd_deg": 0.1,
+      "p_in_house": 1.0,
+      "p_in_four_foot": 0.7616666666666667,
+      "p_out_of_play": 0.0,
+      "sd_length_m": 0.6330530694987985,
+      "sd_line_m": 0.04943737416913624
+    },
+    "loose": {
+      "speed_sd_pct": 2.0,
+      "aim_sd_deg": 0.2,
+      "p_in_house": 0.9016666666666666,
+      "p_in_four_foot": 0.445,
+      "p_out_of_play": 0.056666666666666664,
+      "sd_length_m": 1.0718513268956256,
+      "sd_line_m": 0.09635200715473918
+    }
+  },
+  "model_uncertainty": {
+    "sd_length_m": 1.5635508076426636,
+    "sd_line_m": 0.22190380061139628,
+    "p_out_of_play": 0.20833333333333334
+  },
+  "model_uncertainty_weight_adjusted": {
+    "n": 200,
+    "sd_length_m": 0.00970085594294851,
+    "sd_line_m": 0.22911002082253926,
+    "p_out_of_play": 0.0
+  }
+}

@@ -1,0 +1,91 @@
+/**
+ * JSON-lines server around the engine, so analysis code in other languages
+ * (analysis/engine.py) can run simulations without reimplementing the physics.
+ *
+ * Each input line is one JSON request; each output line is the JSON response,
+ * in order. A request is { "op": ..., ...args } or { "op": "batch", "requests": [...] }.
+ *
+ *   trajectory  { shot, params?, interval?, dt? }          -> Trajectory
+ *   stats       { shot, params?, dt? }                     -> ShotStats
+ *   speedToStop { targetY, turn?, spinRate?, params?, dt? } -> { speed }
+ *   simulate    { state, shot, team, params?, dt? }        -> ShotResult without frames
+ *   defaults    {}                                         -> PhysicsParams
+ *
+ * Errors come back as { "error": message } on the same line.
+ */
+import {
+  DEFAULT_PARAMS,
+  shotStats,
+  simulateShot,
+  speedToStopAt,
+  trajectory,
+  type GameState,
+  type PhysicsParams,
+  type Shot,
+  type Team,
+  type Turn,
+} from '@curling/engine'
+import { createInterface } from 'node:readline'
+
+interface Common {
+  params?: Partial<PhysicsParams>
+  dt?: number
+}
+
+type Request =
+  | ({ op: 'trajectory'; shot: Shot; interval?: number } & Common)
+  | ({ op: 'stats'; shot: Shot } & Common)
+  | ({ op: 'speedToStop'; targetY: number; turn?: Turn; spinRate?: number } & Common)
+  | ({ op: 'simulate'; state: GameState; shot: Shot; team: Team } & Common)
+  | { op: 'defaults' }
+  | { op: 'batch'; requests: Request[] }
+
+const handle = (req: Request): unknown => {
+  switch (req.op) {
+    case 'trajectory':
+      return trajectory(req.shot, { params: req.params, dt: req.dt, interval: req.interval })
+    case 'stats':
+      return shotStats(req.shot, { params: req.params, dt: req.dt })
+    case 'speedToStop':
+      return {
+        speed: speedToStopAt(req.targetY, req.turn ?? 'cw', {
+          params: req.params,
+          dt: req.dt,
+          spinRate: req.spinRate,
+        }),
+      }
+    case 'simulate': {
+      const { frames: _frames, ...rest } = simulateShot(req.state, req.shot, req.team, {
+        params: req.params,
+        dt: req.dt,
+      })
+      return rest
+    }
+    case 'defaults':
+      return DEFAULT_PARAMS
+    case 'batch':
+      return req.requests.map(safe)
+    default:
+      throw new Error(`unknown op: ${(req as { op: string }).op}`)
+  }
+}
+
+const safe = (req: Request): unknown => {
+  try {
+    return handle(req)
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : String(e) }
+  }
+}
+
+const rl = createInterface({ input: process.stdin, crlfDelay: Infinity })
+rl.on('line', (line) => {
+  if (!line.trim()) return
+  let out: unknown
+  try {
+    out = safe(JSON.parse(line) as Request)
+  } catch (e) {
+    out = { error: `bad request: ${e instanceof Error ? e.message : String(e)}` }
+  }
+  process.stdout.write(JSON.stringify(out) + '\n')
+})

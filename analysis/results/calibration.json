@@ -1,0 +1,211 @@
+{
+  "stage_a": {
+    "description": "Club (pebbled) ice; one tracked draw from Jensen & Shegelski (2004)",
+    "params": {
+      "v0": {
+        "value": 2.006414039023957,
+        "se": 0.052407897376095185
+      },
+      "mu": {
+        "value": 0.008247840796395952,
+        "se": 0.00027864366024497303
+      },
+      "phi": {
+        "value": -0.12386466762407866,
+        "se": 0.09308472840221266
+      },
+      "k": {
+        "value": 0.006786071180780618,
+        "se": 0.0007013381389273803
+      },
+      "beta": {
+        "value": 0.6417261618871067,
+        "se": 0.14195508544393118
+      }
+    },
+    "correlation": {
+      "names": [
+        "v0",
+        "log_mu",
+        "phi",
+        "log_k",
+        "beta"
+      ],
+      "matrix": [
+        [
+          1.0,
+          0.973,
+          0.821,
+          -0.013,
+          -0.186
+        ],
+        [
+          0.973,
+          1.0,
+          0.731,
+          0.043,
+          -0.163
+        ],
+        [
+          0.821,
+          0.731,
+          1.0,
+          -0.167,
+          -0.255
+        ],
+        [
+          -0.013,
+          0.043,
+          -0.167,
+          1.0,
+          0.34
+        ],
+        [
+          -0.186,
+          -0.163,
+          -0.255,
+          0.34,
+          1.0
+        ]
+      ]
+    },
+    "moments": {
+      "t_F": 24.1,
+      "y_F": 25.5,
+      "lambda_y": 1.897,
+      "x_F": 0.86,
+      "lambda_x": 1.4299
+    },
+    "targets": {
+      "t_F": {
+        "value": 24.1,
+        "sd": 0.2
+      },
+      "y_F": {
+        "value": 25.5,
+        "sd": 0.3
+      },
+      "lambda_y": {
+        "value": 1.897,
+        "sd": 0.04
+      },
+      "x_F": {
+        "value": 0.86,
+        "sd": 0.08
+      },
+      "lambda_x": {
+        "value": 1.43,
+        "sd": 0.1
+      }
+    },
+    "rotations": 2.6843388633629495,
+    "engine_params": {
+      "mu": 0.008247840796395952,
+      "frictionExponent": -0.12386466762407866,
+      "curlK": 0.006786071180780618,
+      "curlExponent": 0.6417261618871067,
+      "restitution": 0.9379562043795621
+    }
+  },
+  "stage_b": {
+    "description": "Championship ice; draw hog-to-hog ~15 s (Beijing 2022), curl ~1.2 m (Nyberg 2013)",
+    "params": {
+      "mu": {
+        "value": 0.006940091069059536,
+        "se": 0.0004951176153719346
+      },
+      "curlK": {
+        "value": 0.007086863464955409,
+        "se": 0.0013684987853373669
+      },
+      "frictionExponent": {
+        "value": -0.12386466762407866,
+        "se": 0.09308472840221266
+      },
+      "curlExponent": {
+        "value": 0.6417261618871067,
+        "se": 0.14195508544393118
+      }
+    },
+    "se_includes_stage_a_uncertainty": true,
+    "propagation_draws": 25,
+    "engine_params": {
+      "mu": 0.006940091069059536,
+      "curlK": 0.007086863464955409,
+      "frictionExponent": -0.12386466762407866,
+      "curlExponent": 0.6417261618871067,
+      "restitution": 0.9379562043795621
+    },
+    "cov_log_mu_log_k": [
+      [
+        0.005089632409492382,
+        0.005565934947821045
+      ],
+      [
+        0.005565934947821045,
+        0.03728899692945396
+      ]
+    ],
+    "cov_phi_beta": [
+      [
+        0.008664766661713697,
+        -0.003368705636010067
+      ],
+      [
+        -0.003368705636010067,
+        0.0201512462833938
+      ]
+    ]
+  },
+  "restitution": {
+    "value": 0.9379562043795621,
+    "source": "leung2026",
+    "method": "one head-on collision, (2.66 - 0.09) / 2.74"
+  },
+  "validation": {
+    "tee_draw": {
+      "hog_speed": 1.9450376331806183,
+      "hogToHog": 14.999872581013713,
+      "hogToTee": null,
+      "duration": 27.661999999995547,
+      "restX": 1.1998760954941488,
+      "restY": -3.06926327125924e-06,
+      "curl": 1.1998760954941488,
+      "rotations": 2.3605041235214754,
+      "removed": null
+    },
+    "mean_deceleration": 0.07031442531924414,
+    "back_line_weight": {
+      "speed": 2.01,
+      "hogToHog": 14.053783478540456
+    },
+    "takeout_band": {
+      "speeds": [
+        2.21,
+        3.56
+      ],
+      "all_leave_play": true,
+      "fastest_hog_to_hog": 5.721897803619138
+    },
+    "split_sensitivity_ft": 4.502303747345141,
+    "split_time_for_tee_draw": 4.231074946628444,
+    "collision": {
+      "shooter_after": 0.08499999999999998,
+      "target_after": 2.6550000000000002,
+      "energy_loss": 0.06011907933294258
+    },
+    "rotations_default_spin": 2.3605041235214754,
+    "mu_at_2ms": 0.006369101779035887,
+    "mu_at_05ms": 0.007562269487571417
+  },
+  "sources": {
+    "jensen2004": "Jensen, E. T., & Shegelski, M. R. A. (2004). The motion of curling rocks: experimental investigation and semi-phenomenological description. Canadian Journal of Physics, 82(10), 791-809. arXiv:2112.09835.",
+    "nyberg2013": "Nyberg, H., Alfredson, S., Hogmark, S., & Jacobson, S. (2013). The asymmetrical friction mechanism that puts the curl in the curling stone. Wear, 301, 583-589. https://doi.org/10.1016/j.wear.2013.01.051",
+    "penner2001": "Penner, A. R. (2001). The physics of sliding cylinders and curling rocks. American Journal of Physics, 69(3), 332-339.",
+    "leung2026": "Leung, D. D. V., Fusseis, F., & Butler, I. B. (2026). Where curling stones collide with rock mechanics: cyclical damage accumulation and fatigue in granitoids. Solid Earth, 17, 429-452. https://doi.org/10.5194/se-17-429-2026",
+    "paulley2026": "Paulley, G. (2026, July 6). Mapping delivery split times to hog-to-hog times. Throwing Rocks. https://glennpaulley.ca/curling/2026/07/06/mapping-delivery-split-times-to-hog-to-hog-times/ (summarizing Yang et al., 2023, Lubricants 11(9), 370, Beijing 2022 tracking data; and Sonobe et al., 2024, Sports Engineering 27, 31)",
+    "paulley2024": "Paulley, G., & Newhook, J. (2024, September 17). Ten reasons why an interval time might be inaccurate. Throwing Rocks. https://glennpaulley.ca/curling/2024/09/17/ten-reasons-why-an-interval-time-might-be-inaccurate/",
+    "wcf_rules": "World Curling (2026). The Rules of Curling and Rules of Competition.",
+    "csas2026": "CSAS 2026 Data Challenge: curling shot-by-shot data from CurlIT (Beijing 2022; World Mixed Doubles 2023-2025). https://statds.org/events/csas2026/challenge.html; data at https://github.com/CSAS-Data-Challenge/2026"
+  }
+}

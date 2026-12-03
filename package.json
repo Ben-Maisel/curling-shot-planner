@@ -4,7 +4,8 @@
   "type": "module",
   "workspaces": [
     "engine",
-    "app"
+    "app",
+    "cli"
   ],
   "engines": {
     "node": ">=22"
