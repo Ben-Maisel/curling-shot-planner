@@ -117,11 +117,13 @@ Write-up in `analysis/EXPERIMENTS.md`.
 
 ### Phase 8: Polish, deploy, docs (≈ 1–2 days)
 
-- [ ] Performance pass (profile the worker; WASM only if needed)
-- [ ] Onboarding hints / a short "how it works" panel in the app
-- [ ] README with screenshots, model explanation, and how to run
-- [ ] Production deploy on Netlify, custom subdomain (`*.netlify.app` is fine)
-- [ ] Short demo GIF/video for the check-in and the paper appendix
+- [x] Performance pass, measured in the browser: load 0.35–0.43 s, 90 kB gzipped; replays at ~80 fps; aim changes repaint in ~24 ms; the solver never blocks the main thread. Stone bodies are cached as sprites, and the main-thread engine warms up in idle time after load (first Throw tab ~0.2 s of work instead of a cold start). No WASM needed
+- [x] Onboarding: first-visit card with the three steps; Help has "About the model" with sources
+- [x] Phase 6 leftovers: the house view follows the stone during replays; the forgiveness map sits beside the sheet on wide screens
+- [x] Error boundary with "Start over"; page description and social metadata
+- [x] README with the demo, screenshots, model summary and how to run
+- [ ] Production deploy is live at https://curling-shot-planner-app.netlify.app but **private** (Netlify login): publish it in the Netlify UI before sharing
+- [x] Demo GIF and MP4 (`docs/demo.gif`, `docs/demo.mp4`) and screenshots (`docs/screenshots/`)
 
 ### Phase 9: Paper (≈ 3–4 days, start the outline early)
 

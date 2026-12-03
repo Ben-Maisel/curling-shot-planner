@@ -3,7 +3,8 @@
  * and see how forgiving the chosen one is.
  */
 import type { Candidate, Shot } from '@curling/engine'
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import {
   GOAL_KINDS,
   GUARD_SPOTS,
@@ -231,13 +232,37 @@ export function GoalPanel() {
         </div>
       )}
 
-      {fresh && forgiveness.status.state === 'running' && (
-        <p className="text-xs text-slate-400">Mapping how forgiving this shot is…</p>
-      )}
-      {fresh && forgiveness.status.state === 'done' && (
-        <ForgivenessChart map={forgiveness.status.map} />
+      {fresh && forgiveness.status.state !== 'idle' && (
+        <BesideSheet>
+          {forgiveness.status.state === 'done' ? (
+            <ForgivenessChart map={forgiveness.status.map} />
+          ) : forgiveness.status.state === 'running' ? (
+            <p className="text-xs text-slate-400">Mapping how forgiving this shot is…</p>
+          ) : null}
+        </BesideSheet>
       )}
     </div>
+  )
+}
+
+/**
+ * On wide screens, shows its content on a card in the empty area beside the
+ * sheet (the #sheet-overlay element in App); on narrower ones, inline.
+ */
+function BesideSheet({ children }: { children: ReactNode }) {
+  // The map appears only after a click, long after App has rendered this element.
+  const target = document.getElementById('sheet-overlay')
+  return (
+    <>
+      <div className="xl:hidden">{children}</div>
+      {target &&
+        createPortal(
+          <div className="pointer-events-auto hidden w-[272px] rounded-lg bg-white/95 p-3 shadow-lg ring-1 ring-slate-900/5 xl:block">
+            {children}
+          </div>,
+          target,
+        )}
+    </>
   )
 }
 

@@ -19,7 +19,12 @@ import {
 } from '@curling/engine'
 import { useMemo, useRef, useState } from 'react'
 import { pathOf, sampleFrames } from '../playback.ts'
-import { type DrawableStone, type Overlay, type Scene } from '../render/drawSheet.ts'
+import {
+  HOUSE_END_VIEW,
+  type DrawableStone,
+  type Overlay,
+  type Scene,
+} from '../render/drawSheet.ts'
 import type { WorldRect } from '../render/viewport.ts'
 import { GOAL_KINDS, guardRegion, resolveGoal } from '../state/goal.ts'
 import { currentShot, shownPosition, useApp } from '../state/store.ts'
@@ -37,8 +42,28 @@ const stonesAtRest = (
     angle: angles[s.id] ?? 0,
   }))
 
+type Prediction = { path: Vec2[]; ghosts: DrawableStone[] }
+
+/**
+ * Recent predictions, so the house view and the whole-sheet strip share one
+ * simulation per change instead of each running their own.
+ */
+const predictions = new WeakMap<GameState, Map<string, Prediction>>()
+
 /** Path of the thrown stone, plus faint stones where everything that moves would stop. */
-const predict = (state: GameState, shot: Shot, team: Team) => {
+const predict = (state: GameState, shot: Shot, team: Team): Prediction => {
+  const key = `${team}|${shot.speed}|${shot.angle}|${shot.turn}|${shot.spinRate ?? ''}`
+  let cache = predictions.get(state)
+  if (!cache) predictions.set(state, (cache = new Map()))
+  const hit = cache.get(key)
+  if (hit) return hit
+  if (cache.size > 8) cache.clear()
+  const p = simulatePrediction(state, shot, team)
+  cache.set(key, p)
+  return p
+}
+
+const simulatePrediction = (state: GameState, shot: Shot, team: Team): Prediction => {
   const r = simulateShot(state, shot, team, { frameInterval: 0.1 })
   const before = new Map(state.stones.map((s) => [s.id, s.pos]))
   const ghosts: DrawableStone[] = r.final.stones
@@ -110,8 +135,10 @@ export function HouseView({ view, overview = false }: { view?: WorldRect; overvi
         const b = last.get(id)
         return id === thrownId || !b || Math.hypot(a.x - b.x, a.y - b.y) > 0.005
       })
+      const stones = sampleFrames(frames, playback.t)
       return {
-        stones: sampleFrames(frames, playback.t),
+        stones,
+        thrown: stones.find((s) => s.id === thrownId),
         trails: moved.map((id) => ({
           points: pathOf(frames, id, playback.t),
           thrown: id === thrownId,
@@ -127,6 +154,16 @@ export function HouseView({ view, overview = false }: { view?: WorldRect; overvi
       overlay,
     }
   }, [mode, overview, resolved, selectedId, hoverId, playback, position, angles, previews])
+
+  // During a replay the house view follows the thrown stone down the sheet, keeping
+  // it a few meters above the bottom edge, and settles on the house as it arrives.
+  const base = view ?? HOUSE_END_VIEW
+  const thrown = 'thrown' in scene ? (scene.thrown as DrawableStone | undefined) : undefined
+  const lead = 3
+  const shownView =
+    !overview && thrown && thrown.y - lead < base.minY
+      ? { ...base, minY: thrown.y - lead, maxY: base.maxY - (base.minY - (thrown.y - lead)) }
+      : base
 
   /** The stone under the pointer, with a minimum on-screen target size. */
   const stoneAt = (p: Vec2, scale: number) => {
@@ -203,7 +240,7 @@ export function HouseView({ view, overview = false }: { view?: WorldRect; overvi
   return (
     <SheetCanvas
       scene={scene}
-      view={view}
+      view={shownView}
       label={overview ? 'Whole sheet overview' : 'House end of the sheet'}
       onPointer={overview ? undefined : onPointer}
       cursor={dragging ? 'grabbing' : cursor}
