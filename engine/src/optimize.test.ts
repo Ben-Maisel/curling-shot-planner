@@ -129,3 +129,27 @@ describe('forgivenessMap', () => {
     expect(m.speedOffsets[4]).toBeCloseTo(0, 12)
   })
 })
+
+describe('monteCarlo and bruteForce', () => {
+  it('Monte Carlo is reproducible from its seed and agrees with the lattice estimate', async () => {
+    const { monteCarlo } = await import('./explain.ts')
+    const problem = { state: EMPTY, goal: drawGoal(), team: 'red' as const }
+    const best = optimize(problem, { turns: ['cw'] }).candidates[0]!
+    const a = monteCarlo(problem, best.shot, { speed: 0.01, aim: deg(0.1) }, 300, 5)
+    const b = monteCarlo(problem, best.shot, { speed: 0.01, aim: deg(0.1) }, 300, 5)
+    expect(a).toEqual(b)
+    // Binomial s.e. at n = 300 is under 3 points; allow 4 s.e.
+    expect(Math.abs(a.p - best.robust!.successProbability)).toBeLessThan(0.12)
+    // With no noise every throw is the same perfect throw.
+    expect(monteCarlo(problem, best.shot, { speed: 0, aim: 0 }, 5).p).toBe(1)
+  })
+
+  it('brute force finds a draw to the button, and the optimizer does at least as well', async () => {
+    const { bruteForce } = await import('./explain.ts')
+    const problem = { state: EMPTY, goal: drawGoal(), team: 'red' as const }
+    const bf = bruteForce(problem, { turns: ['cw'], grid: [21, 41] })
+    expect(bf.evaluated).toBe(21 * 41)
+    const opt = optimize(problem, { turns: ['cw'], noise: null }).candidates[0]!
+    expect(opt.loss).toBeLessThanOrEqual(bf.best.loss + 1e-9)
+  })
+})

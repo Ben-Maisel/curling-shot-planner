@@ -90,5 +90,61 @@ class Engine:
     def optimize(self, goal: dict, state: dict, team: str = "red", options: dict | None = None, params: Params | None = None) -> dict:
         return self.call({"op": "optimize", "goal": goal, "state": state, "team": team, "options": options or {}, "params": params or {}})
 
+    def monte_carlo(self, goal: dict, state: dict, shot: Shot, noise: tuple[float, float], n: int,
+                    seed: int = 1, team: str = "red", params: Params | None = None) -> dict:
+        """noise = (relative speed s.d., aim s.d. in degrees)."""
+        import math
+        return self.call({"op": "monteCarlo", "goal": goal, "state": state, "team": team, "shot": shot,
+                          "noise": {"speed": noise[0], "aim": math.radians(noise[1])}, "n": n, "seed": seed,
+                          "params": params or {}})
+
+    def brute_force(self, goal: dict, state: dict, team: str = "red", options: dict | None = None,
+                    params: Params | None = None) -> dict:
+        return self.call({"op": "bruteForce", "goal": goal, "state": state, "team": team,
+                          "options": options or {}, "params": params or {}})
+
     def evaluate(self, goal: dict, state: dict, shot: Shot, team: str = "red", params: Params | None = None) -> dict:
         return self.call({"op": "evaluate", "goal": goal, "state": state, "shot": shot, "team": team, "params": params or {}})
+
+
+class EnginePool:
+    """Several engine processes, for running independent jobs in parallel.
+
+        with EnginePool(8) as pool:
+            results = pool.map(lambda eng, item: eng.stats(item), shots)
+
+    Each job gets an engine to itself; threads only wait on the processes.
+    """
+
+    def __init__(self, n: int) -> None:
+        import queue
+        self._engines = [Engine() for _ in range(n)]
+        self._free: "queue.Queue[Engine]" = queue.Queue()
+        for e in self._engines:
+            self._free.put(e)
+
+    def map(self, fn, items, on_done=None) -> list:
+        from concurrent.futures import ThreadPoolExecutor
+
+        def run(item):
+            eng = self._free.get()
+            try:
+                out = fn(eng, item)
+            finally:
+                self._free.put(eng)
+            if on_done:
+                on_done(item, out)
+            return out
+
+        with ThreadPoolExecutor(max_workers=len(self._engines)) as ex:
+            return list(ex.map(run, items))
+
+    def close(self) -> None:
+        for e in self._engines:
+            e.close()
+
+    def __enter__(self) -> "EnginePool":
+        return self
+
+    def __exit__(self, *exc: object) -> None:
+        self.close()

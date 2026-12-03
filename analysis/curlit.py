@@ -91,6 +91,64 @@ def stones_long(stones: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
+def _status(x: float, y: float) -> str:
+    if x == NOT_THROWN and y == NOT_THROWN:
+        return "unthrown"
+    if x in (NOT_THROWN, OUT_OF_PLAY) or y in (NOT_THROWN, OUT_OF_PLAY):
+        return "out"
+    return "in"
+
+
+def _pos(x: float, y: float) -> dict:
+    return {"x": round((x - 750) * UNIT, 4), "y": round((800 - y) * UNIT, 4)}
+
+
+def throw_scenarios(d: dict[str, pd.DataFrame]) -> list[dict]:
+    """Every throw with the position before it, in the engine's terms.
+
+    Each row of Stones.csv is the position *after* a throw, so the position before
+    throw k is row k-1 of the same end (the first throw of each end is skipped).
+    The thrower's stones become "red" and the opponent's "yellow"; ids keep the
+    CurlIT slot number (red-3 is slot 3 of the thrower's half). The thrown stone is
+    the thrower's slot that goes from unthrown to anything else.
+    """
+    stones = d["stones"].merge(d["games"][["CompetitionID", "SessionID", "GameID", "TeamID1"]],
+                               on=["CompetitionID", "SessionID", "GameID"])
+    stones = stones.sort_values(["CompetitionID", "SessionID", "GameID", "EndID", "ShotID"])
+    out = []
+    for key, end in stones.groupby(["CompetitionID", "SessionID", "GameID", "EndID"], sort=False):
+        rows = end.to_dict("records")
+        for prev, row in zip(rows, rows[1:]):
+            mine = range(1, 7) if row["TeamID"] == row["TeamID1"] else range(7, 13)
+            team_of = lambda i: "red" if i in mine else "yellow"  # noqa: E731
+            sid = lambda i: f"{team_of(i)}-{i if i <= 6 else i - 6}"  # noqa: E731
+            before, after = {}, {}
+            thrown = []
+            for i in range(1, 13):
+                b = _status(prev[f"stone_{i}_x"], prev[f"stone_{i}_y"])
+                a = _status(row[f"stone_{i}_x"], row[f"stone_{i}_y"])
+                if b == "in":
+                    before[i] = _pos(prev[f"stone_{i}_x"], prev[f"stone_{i}_y"])
+                if a == "in":
+                    after[i] = _pos(row[f"stone_{i}_x"], row[f"stone_{i}_y"])
+                if b == "unthrown" and a != "unthrown" and i in mine:
+                    thrown.append(i)
+            if len(thrown) != 1:
+                continue
+            t = thrown[0]
+            out.append({
+                "key": "-".join(str(int(k)) for k in (*key, row["ShotID"])),
+                "task": int(row["Task"]),
+                "points": int(row["Points"]) if not pd.isna(row["Points"]) else None,
+                "state": {"stones": [{"id": sid(i), "team": team_of(i), "pos": p, "vel": {"x": 0, "y": 0}, "omega": 0}
+                                     for i, p in before.items()]},
+                "thrown_after": after.get(t),
+                "removed": [sid(i) for i in before if i not in after],
+                "moved": {sid(i): {"from": before[i], "to": after[i]} for i in before if i in after},
+            })
+    return out
+
+
 def task_summary(stones: pd.DataFrame) -> pd.DataFrame:
     s = stones[stones.Points.between(0, 4) & stones.Task.isin(TASKS)].copy()
     g = s.groupby("Task")
