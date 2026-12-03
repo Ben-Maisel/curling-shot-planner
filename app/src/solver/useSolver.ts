@@ -30,11 +30,12 @@ const TURNS: readonly Turn[] = ['cw', 'ccw']
 const spawn = () => new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' })
 
 /** A small search that exercises the whole optimizer, to get the JIT going. */
-const WARM_UP: SolveRequest = {
+const WARM_UP = {
   id: -1,
+  type: 'optimize',
   problem: { state: { stones: [] }, goal: drawGoal(), team: 'red' },
   options: { grid: [6, 9], seeds: 1, maxEvals: 30, robustSamples: 8, probabilitySamples: 16 },
-}
+} as const satisfies SolveRequest
 
 export function useSolver() {
   const [status, setStatus] = useState<SolverStatus>({ state: 'idle' })
@@ -83,7 +84,7 @@ export function useSolver() {
             })
           } else if (m.type === 'error') {
             fail(m.message)
-          } else {
+          } else if (m.type === 'done') {
             results[i] = m.result
             if (results.every((r) => r !== null)) {
               const merged = mergeResults(results as OptimizeResult[], options.topK)
@@ -98,7 +99,12 @@ export function useSolver() {
         w.onerror = (e) => {
           if (id === job.current) fail(e.message || 'The solver crashed.')
         }
-        const request: SolveRequest = { id, problem, options: { ...options, turns: [turn] } }
+        const request: SolveRequest = {
+          id,
+          type: 'optimize',
+          problem,
+          options: { ...options, turns: [turn] },
+        }
         w.postMessage(request)
       })
     },
@@ -111,7 +117,10 @@ export function useSolver() {
       pool.current = TURNS.map(spawn)
       // Its replies carry id -1 and are ignored.
       for (const [i, w] of pool.current.entries())
-        w.postMessage({ ...WARM_UP, options: { ...WARM_UP.options, turns: [TURNS[i]!] } })
+        w.postMessage({
+          ...WARM_UP,
+          options: { ...WARM_UP.options, turns: [TURNS[i]!] },
+        } satisfies SolveRequest)
     }, 300)
     return () => {
       clearTimeout(timer)

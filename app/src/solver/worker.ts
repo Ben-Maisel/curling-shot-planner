@@ -1,15 +1,20 @@
-/** Runs the optimizer off the main thread, so the UI stays responsive during a search. */
-import { optimize } from '@curling/engine'
+/** Runs the optimizer (and forgiveness maps) off the main thread, so the UI stays responsive. */
+import { forgivenessMap, optimize } from '@curling/engine'
 import type { SolveMessage, SolveRequest } from './protocol.ts'
 
 const post = (m: SolveMessage) => self.postMessage(m)
 
 self.onmessage = (e: MessageEvent<SolveRequest>) => {
-  const { id } = e.data
+  const req = e.data
+  const { id } = req
   try {
+    if (req.type === 'map') {
+      post({ id, type: 'map', map: forgivenessMap(req.problem, req.shot) })
+      return
+    }
     let last = 0
-    const result = optimize(e.data.problem, {
-      ...e.data.options,
+    const result = optimize(req.problem, {
+      ...req.options,
       onProgress: (fraction) => {
         const now = Date.now()
         if (now - last < 50 && fraction < 1) return

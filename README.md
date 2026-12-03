@@ -6,12 +6,13 @@ Live: https://curling-shot-planner-app.netlify.app
 
 ## Layout
 
-| Path        | What                                                                                                        |
-| ----------- | ----------------------------------------------------------------------------------------------------------- |
-| `engine/`   | Pure TypeScript physics + optimizer (no DOM), tested with Vitest                                            |
-| `app/`      | Vite + React + Tailwind UI, imports `@curling/engine`                                                       |
-| `cli/`      | Node entry points (JSON-lines server) so analysis code can run the engine                                   |
-| `analysis/` | Python calibration, validation, sensitivity and data analysis; see [analysis/README.md](analysis/README.md) |
+| Path             | What                                                                                                        |
+| ---------------- | ----------------------------------------------------------------------------------------------------------- |
+| `engine/`        | Pure TypeScript physics + optimizer (no DOM), tested with Vitest                                            |
+| `app/`           | Vite + React + Tailwind UI, imports `@curling/engine`                                                       |
+| `cli/`           | Node entry points (JSON-lines server) so analysis code can run the engine                                   |
+| `app/src/state/` | UI state (Zustand), goal specs, presets, random positions, shareable links                                  |
+| `analysis/`      | Python calibration, validation, sensitivity and data analysis; see [analysis/README.md](analysis/README.md) |
 
 ## Commands (run from the repo root)
 

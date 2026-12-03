@@ -16,7 +16,7 @@ analysis/.venv/Scripts/python -m pip install -r analysis/requirements.txt
 ```sh
 analysis/.venv/Scripts/python analysis/calibrate.py     # ~30 s -> results/calibration.json, figures/calibration_*.png
 analysis/.venv/Scripts/python analysis/sensitivity.py   # ~1 min -> results/sensitivity.json, figures/sensitivity_*.png
-analysis/.venv/Scripts/python analysis/curlit.py        # downloads data/ on first run -> results/curlit_shot_types.csv
+analysis/.venv/Scripts/python analysis/curlit.py        # downloads data/ on first run -> results/curlit_shot_types.csv, app/src/data/position-density.json
 analysis/.venv/Scripts/python analysis/landscape.py     # ~1 min -> results/landscape.json, figures/landscape.png
 analysis/.venv/Scripts/python analysis/optimizer.py     # ~2 min, after landscape.py -> results/optimizer.json, figures/optimizer_best_vs_safest.png
 ```
@@ -39,6 +39,6 @@ On Windows, set `PYTHONIOENCODING=utf-8` if the console fails to print Greek let
 | [curlit.py](curlit.py)           | Loader and summary of the CurlIT shot data (CSAS 2026)                                |
 | [engine.py](engine.py)           | Python bridge to the TypeScript engine                                                |
 
-The CurlIT data has no redistribution license, so `data/` is gitignored. Only aggregate summaries are committed.
+The CurlIT data has no redistribution license, so `data/` is gitignored. Only aggregate summaries are committed, including the binned stone-position counts the app's "Randomize" samples from (`app/src/data/position-density.json`).
 
 After re-running `calibrate.py`, copy the championship values into `DEFAULT_PARAMS` in [engine/src/physics.ts](../engine/src/physics.ts).

@@ -1,17 +1,37 @@
-import { useEffect, useRef, useState } from 'react'
+import type { Vec2 } from '@curling/engine'
+import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { drawScene, HOUSE_END_VIEW, type Scene } from '../render/drawSheet.ts'
-import { fitViewport, type WorldRect } from '../render/viewport.ts'
+import { fitViewport, toWorld, type Viewport, type WorldRect } from '../render/viewport.ts'
+
+export interface SheetPointer {
+  readonly type: 'down' | 'move' | 'up' | 'leave' | 'context'
+  /** Pointer position in engine coordinates (m). */
+  readonly world: Vec2
+  readonly button: number
+  readonly shiftKey: boolean
+  /** Pixels per meter, for hit-testing with a minimum on-screen size. */
+  readonly scale: number
+}
 
 interface Props {
   scene: Scene
   view?: WorldRect
   label?: string
+  onPointer?: (e: SheetPointer) => void
+  cursor?: string
 }
 
 /** Renders a scene to a canvas that fills its container, sharp on high-DPI screens. */
-export function SheetCanvas({ scene, view = HOUSE_END_VIEW, label = 'Curling sheet' }: Props) {
+export function SheetCanvas({
+  scene,
+  view = HOUSE_END_VIEW,
+  label = 'Curling sheet',
+  onPointer,
+  cursor,
+}: Props) {
   const containerRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const viewportRef = useRef<Viewport | null>(null)
   const [size, setSize] = useState({ width: 0, height: 0 })
 
   useEffect(() => {
@@ -40,17 +60,45 @@ export function SheetCanvas({ scene, view = HOUSE_END_VIEW, label = 'Curling she
     }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
 
-    drawScene(ctx, fitViewport(view, size.width, size.height, 12), view, scene)
+    const vp = fitViewport(view, size.width, size.height, 12)
+    viewportRef.current = vp
+    drawScene(ctx, vp, view, scene)
   }, [scene, view, size])
+
+  const emit = (type: SheetPointer['type'], e: PointerEvent<HTMLCanvasElement>) => {
+    const vp = viewportRef.current
+    if (!onPointer || !vp) return
+    const rect = e.currentTarget.getBoundingClientRect()
+    onPointer({
+      type,
+      world: toWorld(vp, e.clientX - rect.left, e.clientY - rect.top),
+      button: e.button,
+      shiftKey: e.shiftKey,
+      scale: vp.scale,
+    })
+  }
 
   return (
     <div ref={containerRef} className="relative h-full w-full overflow-hidden">
       <canvas
         ref={canvasRef}
-        className="absolute inset-0"
-        style={{ width: size.width, height: size.height }}
+        className="absolute inset-0 touch-none"
+        style={{ width: size.width, height: size.height, cursor }}
         role="img"
         aria-label={label}
+        onPointerDown={(e) => {
+          if (e.button === 2) return
+          e.currentTarget.setPointerCapture(e.pointerId)
+          emit('down', e)
+        }}
+        onPointerMove={(e) => emit('move', e)}
+        onPointerUp={(e) => emit('up', e)}
+        onPointerLeave={(e) => emit('leave', e)}
+        onContextMenu={(e) => {
+          if (!onPointer) return
+          e.preventDefault()
+          emit('context', e as unknown as PointerEvent<HTMLCanvasElement>)
+        }}
       />
     </div>
   )
