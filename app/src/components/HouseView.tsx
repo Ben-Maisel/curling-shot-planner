@@ -25,7 +25,7 @@ import {
   type Overlay,
   type Scene,
 } from '../render/drawSheet.ts'
-import type { WorldRect } from '../render/viewport.ts'
+import type { Orientation, WorldRect } from '../render/viewport.ts'
 import { GOAL_KINDS, guardRegion, resolveGoal } from '../state/goal.ts'
 import { currentShot, shownPosition, useApp } from '../state/store.ts'
 import { SheetCanvas, type SheetPointer } from './SheetCanvas.tsx'
@@ -79,7 +79,15 @@ const simulatePrediction = (state: GameState, shot: Shot, team: Team): Predictio
  * `overview`: the whole-sheet strip, which shows the same scene but takes no input
  * and skips the goal overlay.
  */
-export function HouseView({ view, overview = false }: { view?: WorldRect; overview?: boolean }) {
+export function HouseView({
+  view,
+  overview = false,
+  orientation = 'vertical',
+}: {
+  view?: WorldRect
+  overview?: boolean
+  orientation?: Orientation
+}) {
   const position = useApp((s) => s.position)
   const angles = useApp((s) => s.angles)
   const mode = useApp((s) => s.mode)
@@ -156,10 +164,10 @@ export function HouseView({ view, overview = false }: { view?: WorldRect; overvi
   }, [mode, overview, resolved, selectedId, hoverId, playback, position, angles, previews])
 
   // During a replay the house view follows the thrown stone down the sheet, keeping
-  // it a few meters above the bottom edge, and settles on the house as it arrives.
+  // it a little behind the middle of the view, and settles on the house as it arrives.
   const base = view ?? HOUSE_END_VIEW
   const thrown = 'thrown' in scene ? (scene.thrown as DrawableStone | undefined) : undefined
-  const lead = 3
+  const lead = 0.45 * (base.maxY - base.minY)
   const shownView =
     !overview && thrown && thrown.y - lead < base.minY
       ? { ...base, minY: thrown.y - lead, maxY: base.maxY - (base.minY - (thrown.y - lead)) }
@@ -241,6 +249,7 @@ export function HouseView({ view, overview = false }: { view?: WorldRect; overvi
     <SheetCanvas
       scene={scene}
       view={shownView}
+      orientation={orientation}
       label={overview ? 'Whole sheet overview' : 'House end of the sheet'}
       onPointer={overview ? undefined : onPointer}
       cursor={dragging ? 'grabbing' : cursor}

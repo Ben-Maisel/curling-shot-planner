@@ -1,3 +1,10 @@
+/**
+ * Draws the sheet, stones, paths and goal overlays onto a 2D canvas.
+ *
+ * Everything is positioned through the viewport (viewport.ts), so the same code
+ * draws a vertical or a horizontal sheet. Expensive, unchanging pieces (the ice
+ * texture and each team's stone body) are painted once into offscreen canvases.
+ */
 import {
   HALF_WIDTH,
   LINES,
@@ -9,24 +16,25 @@ import {
   type Team,
   type Vec2,
 } from '@curling/engine'
-import { toScreen, type Viewport, type WorldRect } from './viewport.ts'
+import { screenRect, toScreen, toScreenVector, type Viewport, type WorldRect } from './viewport.ts'
 
 export const COLORS = {
-  surround: '#1e293b',
-  ice: '#f5f9fc',
-  line: '#334155',
+  surroundInner: '#1e293b',
+  surroundOuter: '#0b1220',
+  iceCenter: '#f8fbfe',
+  iceEdge: '#e6eff7',
+  line: 'rgba(30, 58, 95, 0.78)',
   hogLine: '#c8414a',
-  ring12: '#2f6fb3',
+  ring12: '#2b6cb0',
   ring8: '#ffffff',
-  ring4: '#c8414a',
+  ring4: '#d23f4a',
   button: '#ffffff',
-  granite: '#8b929b',
-  graniteDark: '#5f666f',
-  team: { red: '#d94a4a', yellow: '#e8c547' } satisfies Record<Team, string>,
-  trail: 'rgba(15, 23, 42, 0.55)',
+  team: { red: '#e04848', yellow: '#f2c94c' } satisfies Record<Team, string>,
+  teamDark: { red: '#9f2a2a', yellow: '#b8901e' } satisfies Record<Team, string>,
+  trail: 'rgba(15, 23, 42, 0.5)',
   trailHit: 'rgba(100, 116, 139, 0.45)',
-  preview: 'rgba(47, 111, 179, 0.9)',
-  altPreview: 'rgba(217, 119, 6, 0.9)',
+  preview: 'rgba(37, 99, 235, 0.9)',
+  altPreview: 'rgba(217, 119, 6, 0.95)',
   goal: '#ea580c',
   goalFill: 'rgba(234, 88, 12, 0.12)',
   protect: '#16a34a',
@@ -63,6 +71,72 @@ export const FULL_SHEET_VIEW: WorldRect = {
 const LINE_WIDTH = inch(0.5) // tee, back and center lines are 1/2 in wide
 const HOG_LINE_WIDTH = inch(4)
 
+/** Device pixels per CSS pixel of the current canvas transform (for offscreen sizes). */
+const pixelRatio = (ctx: CanvasRenderingContext2D) => ctx.getTransform().a || 1
+
+// --- textures ------------------------------------------------------------------
+
+/** Deterministic pseudo-random numbers, so textures look the same every load. */
+const seeded = (seed: number) => () => {
+  seed = (seed * 1664525 + 1013904223) % 4294967296
+  return seed / 4294967296
+}
+
+let pebble: CanvasPattern | null = null
+/** Pebbled ice: faint scattered droplets, tiled. */
+const pebblePattern = (ctx: CanvasRenderingContext2D): CanvasPattern | null => {
+  if (pebble) return pebble
+  const size = 220
+  const c = document.createElement('canvas')
+  c.width = c.height = size
+  const g = c.getContext('2d')!
+  const rnd = seeded(7)
+  for (let i = 0; i < 900; i++) {
+    const x = rnd() * size
+    const y = rnd() * size
+    const r = 0.4 + rnd() * 1.1
+    g.fillStyle =
+      rnd() < 0.55
+        ? `rgba(148, 163, 184, ${0.05 + rnd() * 0.08})`
+        : `rgba(255, 255, 255, ${0.35 + rnd() * 0.4})`
+    g.beginPath()
+    g.arc(x, y, r, 0, Math.PI * 2)
+    g.fill()
+  }
+  pebble = ctx.createPattern(c, 'repeat')
+  return pebble
+}
+
+// --- sheet ---------------------------------------------------------------------
+
+const fillWorldRect = (
+  ctx: CanvasRenderingContext2D,
+  vp: Viewport,
+  r: WorldRect,
+  color: string,
+) => {
+  const s = screenRect(vp, r)
+  ctx.fillStyle = color
+  ctx.fillRect(s.x, s.y, Math.max(1, s.w), Math.max(1, s.h))
+}
+
+/** A line across the sheet at world y, `w` meters thick (at least one pixel). */
+const crossLine = (
+  ctx: CanvasRenderingContext2D,
+  vp: Viewport,
+  y: number,
+  w: number,
+  color: string,
+) => {
+  const half = Math.max(w, 1 / vp.scale) / 2
+  fillWorldRect(
+    ctx,
+    vp,
+    { minX: -HALF_WIDTH, maxX: HALF_WIDTH, minY: y - half, maxY: y + half },
+    color,
+  )
+}
+
 const drawHouse = (ctx: CanvasRenderingContext2D, vp: Viewport, centerY: number) => {
   const c = toScreen(vp, { x: 0, y: centerY })
   const rings: [number, string][] = [
@@ -76,106 +150,196 @@ const drawHouse = (ctx: CanvasRenderingContext2D, vp: Viewport, centerY: number)
     ctx.arc(c.x, c.y, r * vp.scale, 0, Math.PI * 2)
     ctx.fillStyle = color
     ctx.fill()
+    ctx.strokeStyle = 'rgba(15, 23, 42, 0.08)'
+    ctx.lineWidth = 1
+    ctx.stroke()
   }
+  // The rings are painted under the ice: a thin frost over them.
+  ctx.beginPath()
+  ctx.arc(c.x, c.y, RING_RADII.twelveFoot * vp.scale, 0, Math.PI * 2)
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.1)'
+  ctx.fill()
 }
 
 /** Draws the sheet within `view`: surround, ice, both houses and all lines. */
 export const drawSheet = (ctx: CanvasRenderingContext2D, vp: Viewport, view: WorldRect): void => {
   const { width, height } = ctx.canvas
-  ctx.save()
-  ctx.setTransform(1, 0, 0, 1, 0, 0)
-  ctx.fillStyle = COLORS.surround
-  ctx.fillRect(0, 0, width, height)
-  ctx.restore()
+  const ratio = pixelRatio(ctx)
+  const cw = width / ratio
+  const ch = height / ratio
+  const bg = ctx.createRadialGradient(cw / 2, ch / 2, 0, cw / 2, ch / 2, Math.max(cw, ch) * 0.75)
+  bg.addColorStop(0, COLORS.surroundInner)
+  bg.addColorStop(1, COLORS.surroundOuter)
+  ctx.fillStyle = bg
+  ctx.fillRect(0, 0, cw, ch)
 
-  const topLeft = toScreen(vp, { x: -HALF_WIDTH, y: view.maxY })
-  const sheetW = 2 * HALF_WIDTH * vp.scale
-  const sheetH = (view.maxY - view.minY) * vp.scale
+  const sheet = screenRect(vp, {
+    minX: -HALF_WIDTH,
+    maxX: HALF_WIDTH,
+    minY: Math.max(view.minY, LINES.start),
+    maxY: Math.min(view.maxY, LINES.end),
+  })
+
+  // Boards: a soft shadow around the ice.
+  ctx.save()
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.45)'
+  ctx.shadowBlur = 18
+  ctx.fillStyle = COLORS.iceEdge
+  ctx.fillRect(sheet.x, sheet.y, sheet.w, sheet.h)
+  ctx.restore()
 
   ctx.save()
   ctx.beginPath()
-  ctx.rect(topLeft.x, topLeft.y, sheetW, sheetH)
+  ctx.rect(sheet.x, sheet.y, sheet.w, sheet.h)
   ctx.clip()
 
-  ctx.fillStyle = COLORS.ice
-  ctx.fillRect(topLeft.x, topLeft.y, sheetW, sheetH)
+  // Ice: brighter down the middle, where it's played most, plus pebble.
+  const across =
+    vp.orientation === 'vertical'
+      ? ctx.createLinearGradient(sheet.x, 0, sheet.x + sheet.w, 0)
+      : ctx.createLinearGradient(0, sheet.y, 0, sheet.y + sheet.h)
+  across.addColorStop(0, COLORS.iceEdge)
+  across.addColorStop(0.5, COLORS.iceCenter)
+  across.addColorStop(1, COLORS.iceEdge)
+  ctx.fillStyle = across
+  ctx.fillRect(sheet.x, sheet.y, sheet.w, sheet.h)
+  const pattern = pebblePattern(ctx)
+  if (pattern) {
+    ctx.fillStyle = pattern
+    ctx.fillRect(sheet.x, sheet.y, sheet.w, sheet.h)
+  }
 
   drawHouse(ctx, vp, LINES.teeLine)
   drawHouse(ctx, vp, LINES.nearTeeLine)
 
-  const hLine = (y: number, w: number, color: string) => {
-    const s = toScreen(vp, { x: -HALF_WIDTH, y })
-    const px = Math.max(1, w * vp.scale)
-    ctx.fillStyle = color
-    ctx.fillRect(s.x, s.y - px / 2, sheetW, px)
+  crossLine(ctx, vp, LINES.teeLine, LINE_WIDTH, COLORS.line)
+  crossLine(ctx, vp, LINES.backLine, LINE_WIDTH, COLORS.line)
+  crossLine(ctx, vp, LINES.nearTeeLine, LINE_WIDTH, COLORS.line)
+  crossLine(ctx, vp, LINES.nearTeeLine - TEE_TO_BACK, LINE_WIDTH, COLORS.line)
+  crossLine(ctx, vp, LINES.farHogLine, HOG_LINE_WIDTH, COLORS.hogLine)
+  crossLine(ctx, vp, LINES.nearHogLine, HOG_LINE_WIDTH, COLORS.hogLine)
+
+  // Center line, back line to back line.
+  const half = Math.max(LINE_WIDTH, 1 / vp.scale) / 2
+  fillWorldRect(
+    ctx,
+    vp,
+    { minX: -half, maxX: half, minY: LINES.nearTeeLine - TEE_TO_BACK, maxY: LINES.backLine },
+    COLORS.line,
+  )
+
+  // Hack: two rubber footholds.
+  for (const side of [-1, 1]) {
+    fillWorldRect(
+      ctx,
+      vp,
+      {
+        minX: side * 0.08 - 0.06,
+        maxX: side * 0.08 + 0.06,
+        minY: LINES.hack - 0.1,
+        maxY: LINES.hack + 0.1,
+      },
+      '#1f2937',
+    )
   }
-  hLine(LINES.teeLine, LINE_WIDTH, COLORS.line)
-  hLine(LINES.backLine, LINE_WIDTH, COLORS.line)
-  hLine(LINES.farHogLine, HOG_LINE_WIDTH, COLORS.hogLine)
-  hLine(LINES.nearHogLine, HOG_LINE_WIDTH, COLORS.hogLine)
-  hLine(LINES.nearTeeLine, LINE_WIDTH, COLORS.line)
-  hLine(LINES.nearTeeLine - TEE_TO_BACK, LINE_WIDTH, COLORS.line)
-
-  // Center line, back line to back line
-  const cTop = toScreen(vp, { x: 0, y: LINES.backLine })
-  const cBottom = toScreen(vp, { x: 0, y: LINES.nearTeeLine - TEE_TO_BACK })
-  const cw = Math.max(1, LINE_WIDTH * vp.scale)
-  ctx.fillStyle = COLORS.line
-  ctx.fillRect(cTop.x - cw / 2, cTop.y, cw, cBottom.y - cTop.y)
-
-  // Hack
-  const hack = toScreen(vp, { x: 0, y: LINES.hack })
-  ctx.fillStyle = COLORS.line
-  ctx.fillRect(hack.x - 0.15 * vp.scale, hack.y - 0.03 * vp.scale, 0.3 * vp.scale, 0.06 * vp.scale)
 
   ctx.restore()
 
-  ctx.strokeStyle = COLORS.line
-  ctx.lineWidth = 1
-  ctx.strokeRect(topLeft.x, topLeft.y, sheetW, sheetH)
+  // Side lines.
+  ctx.strokeStyle = 'rgba(15, 23, 42, 0.55)'
+  ctx.lineWidth = 1.5
+  ctx.strokeRect(sheet.x, sheet.y, sheet.w, sheet.h)
 }
 
+// --- stones --------------------------------------------------------------------
+
 /**
- * Stone bodies (shadow, granite gradient, team cap) are the same for every stone
- * of a team at a given size, and blurred shadows are slow to paint, so each is
- * painted once into an offscreen canvas and copied. Only the handle, which
- * rotates, is drawn each frame.
+ * Stone bodies (shadow, speckled granite, running band, team-colored top) are
+ * the same for every stone of a team at a given size, and slow to paint, so
+ * each is painted once into an offscreen canvas and copied. Only the handle,
+ * which rotates, is drawn each frame.
  */
 const sprites = new Map<string, HTMLCanvasElement>()
 
-const bodySprite = (team: Team, r: number, dpr: number): HTMLCanvasElement => {
-  const key = `${team}|${r.toFixed(1)}|${dpr}`
+const bodySprite = (team: Team, r: number, ratio: number): HTMLCanvasElement => {
+  const key = `${team}|${r.toFixed(1)}|${ratio}`
   let sprite = sprites.get(key)
   if (sprite) return sprite
   if (sprites.size > 32) sprites.clear()
-  const pad = Math.ceil(r * 0.6)
+  const pad = Math.ceil(r * 0.7)
   const size = Math.ceil(2 * (r + pad))
   sprite = document.createElement('canvas')
-  sprite.width = Math.ceil(size * dpr)
-  sprite.height = Math.ceil(size * dpr)
-  const ctx = sprite.getContext('2d')!
-  ctx.scale(dpr, dpr)
-  ctx.translate(size / 2, size / 2)
-  ctx.shadowColor = 'rgba(15, 23, 42, 0.35)'
-  ctx.shadowBlur = r * 0.35
-  ctx.shadowOffsetY = r * 0.12
-  const body = ctx.createRadialGradient(-r * 0.3, -r * 0.3, r * 0.1, 0, 0, r)
-  body.addColorStop(0, COLORS.granite)
-  body.addColorStop(1, COLORS.graniteDark)
-  ctx.beginPath()
-  ctx.arc(0, 0, r, 0, Math.PI * 2)
-  ctx.fillStyle = body
-  ctx.fill()
-  ctx.shadowColor = 'transparent'
-  ctx.beginPath()
-  ctx.arc(0, 0, r * 0.68, 0, Math.PI * 2)
-  ctx.fillStyle = COLORS.team[team]
-  ctx.fill()
+  sprite.width = Math.ceil(size * ratio)
+  sprite.height = Math.ceil(size * ratio)
+  const g = sprite.getContext('2d')!
+  g.scale(ratio, ratio)
+  g.translate(size / 2, size / 2)
+
+  // Shadow on the ice.
+  g.save()
+  g.shadowColor = 'rgba(15, 23, 42, 0.4)'
+  g.shadowBlur = r * 0.45
+  g.shadowOffsetX = r * 0.08
+  g.shadowOffsetY = r * 0.16
+  g.beginPath()
+  g.arc(0, 0, r, 0, Math.PI * 2)
+  g.fillStyle = '#5b6370'
+  g.fill()
+  g.restore()
+
+  // Granite.
+  const granite = g.createRadialGradient(-r * 0.35, -r * 0.4, r * 0.1, 0, 0, r)
+  granite.addColorStop(0, '#b6bcc4')
+  granite.addColorStop(0.65, '#7d8591')
+  granite.addColorStop(1, '#4b5361')
+  g.beginPath()
+  g.arc(0, 0, r, 0, Math.PI * 2)
+  g.fillStyle = granite
+  g.fill()
+
+  // Speckle.
+  g.save()
+  g.beginPath()
+  g.arc(0, 0, r, 0, Math.PI * 2)
+  g.clip()
+  const rnd = seeded(team === 'red' ? 11 : 23)
+  const dots = Math.min(600, Math.floor(r * r * 1.4))
+  for (let i = 0; i < dots; i++) {
+    const a = rnd() * Math.PI * 2
+    const d = Math.sqrt(rnd()) * r
+    g.fillStyle =
+      rnd() < 0.6
+        ? `rgba(30, 35, 45, ${0.15 + rnd() * 0.25})`
+        : `rgba(240, 242, 245, ${0.2 + rnd() * 0.3})`
+    g.fillRect(Math.cos(a) * d, Math.sin(a) * d, 0.5 + rnd() * 0.8, 0.5 + rnd() * 0.8)
+  }
+  g.restore()
+
+  // Running band and rim.
+  g.beginPath()
+  g.arc(0, 0, r * 0.9, 0, Math.PI * 2)
+  g.strokeStyle = 'rgba(15, 23, 42, 0.22)'
+  g.lineWidth = Math.max(0.6, r * 0.05)
+  g.stroke()
+
+  // Team-colored top, with a sheen.
+  const top = g.createRadialGradient(-r * 0.22, -r * 0.25, r * 0.05, 0, 0, r * 0.64)
+  top.addColorStop(0, '#ffffff')
+  top.addColorStop(0.18, COLORS.team[team])
+  top.addColorStop(1, COLORS.teamDark[team])
+  g.beginPath()
+  g.arc(0, 0, r * 0.64, 0, Math.PI * 2)
+  g.fillStyle = top
+  g.fill()
+  g.strokeStyle = 'rgba(255, 255, 255, 0.55)'
+  g.lineWidth = Math.max(0.6, r * 0.035)
+  g.stroke()
+
   sprites.set(key, sprite)
   return sprite
 }
 
-/** Draws one stone: granite body, team-colored cap and a handle showing its rotation. */
+/** Draws one stone; the handle shows its rotation. */
 export const drawStone = (
   ctx: CanvasRenderingContext2D,
   vp: Viewport,
@@ -184,37 +348,44 @@ export const drawStone = (
   const c = toScreen(vp, stone)
   const r = STONE_RADIUS * vp.scale
 
-  ctx.save()
-  ctx.translate(c.x, c.y)
-
-  if (r < 3) {
+  if (r < 3.5) {
     // Too small for detail (overview): a dot in the team color.
     ctx.beginPath()
-    ctx.arc(0, 0, Math.max(r, 2), 0, Math.PI * 2)
+    ctx.arc(c.x, c.y, Math.max(r, 2.2), 0, Math.PI * 2)
     ctx.fillStyle = COLORS.team[stone.team]
     ctx.fill()
-    ctx.strokeStyle = COLORS.graniteDark
-    ctx.lineWidth = 1
+    ctx.strokeStyle = 'rgba(15, 23, 42, 0.6)'
+    ctx.lineWidth = 0.8
     ctx.stroke()
-    ctx.restore()
     return
   }
 
-  const dpr = ctx.getTransform().a || 1
-  const sprite = bodySprite(stone.team, r, dpr)
-  const size = sprite.width / dpr
-  ctx.drawImage(sprite, -size / 2, -size / 2, size, size)
+  const ratio = pixelRatio(ctx)
+  const sprite = bodySprite(stone.team, r, ratio)
+  const size = sprite.width / ratio
+  ctx.drawImage(sprite, c.x - size / 2, c.y - size / 2, size, size)
 
-  // Screen y is flipped relative to world y, so a counter-clockwise world
-  // rotation is a negative canvas rotation.
-  ctx.rotate(-stone.angle)
-  ctx.fillStyle = 'rgba(15, 23, 42, 0.28)'
+  // Handle: a bar across the top, oriented by the stone's world rotation.
+  const dir = toScreenVector(vp, { x: Math.cos(stone.angle), y: Math.sin(stone.angle) })
+  ctx.save()
+  ctx.translate(c.x, c.y)
+  ctx.rotate(Math.atan2(dir.y, dir.x))
+  ctx.shadowColor = 'rgba(15, 23, 42, 0.35)'
+  ctx.shadowBlur = r * 0.12
+  ctx.shadowOffsetY = r * 0.05
+  ctx.fillStyle = 'rgba(30, 41, 59, 0.82)'
   ctx.beginPath()
-  ctx.roundRect(-r * 0.16, -r * 0.55, r * 0.32, r * 0.9, r * 0.16)
+  ctx.roundRect(-r * 0.5, -r * 0.1, r * 0.95, r * 0.2, r * 0.1)
   ctx.fill()
-
+  ctx.shadowColor = 'transparent'
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.35)'
+  ctx.beginPath()
+  ctx.roundRect(-r * 0.46, -r * 0.08, r * 0.86, r * 0.05, r * 0.03)
+  ctx.fill()
   ctx.restore()
 }
+
+// --- paths and overlays ---------------------------------------------------------
 
 /** Draws a polyline in world coordinates. */
 export const drawPath = (
@@ -223,13 +394,15 @@ export const drawPath = (
   points: readonly Vec2[],
   color: string,
   dashed = false,
+  width = 2,
 ): void => {
   if (points.length < 2) return
   ctx.save()
   ctx.strokeStyle = color
-  ctx.lineWidth = 1.5
+  ctx.lineWidth = width
   ctx.lineJoin = 'round'
-  if (dashed) ctx.setLineDash([5, 5])
+  ctx.lineCap = 'round'
+  if (dashed) ctx.setLineDash([6, 6])
   ctx.beginPath()
   points.forEach((p, i) => {
     const s = toScreen(vp, p)
@@ -295,15 +468,21 @@ const drawRing = (
 
 const drawOverlayBelow = (ctx: CanvasRenderingContext2D, vp: Viewport, o: Overlay) => {
   if (o.region) {
-    const a = toScreen(vp, { x: o.region.xMin, y: o.region.yMax })
-    const b = toScreen(vp, { x: o.region.xMax, y: o.region.yMin })
+    const s = screenRect(vp, {
+      minX: o.region.xMin,
+      maxX: o.region.xMax,
+      minY: o.region.yMin,
+      maxY: o.region.yMax,
+    })
     ctx.save()
     ctx.fillStyle = COLORS.goalFill
-    ctx.fillRect(a.x, a.y, b.x - a.x, b.y - a.y)
+    ctx.beginPath()
+    ctx.roundRect(s.x, s.y, s.w, s.h, 6)
+    ctx.fill()
     ctx.strokeStyle = COLORS.goal
     ctx.setLineDash([6, 4])
     ctx.lineWidth = 1.5
-    ctx.strokeRect(a.x, a.y, b.x - a.x, b.y - a.y)
+    ctx.stroke()
     ctx.restore()
   }
   if (o.spot) {
@@ -359,14 +538,21 @@ export const drawScene = (
   if (scene.overlay) drawOverlayBelow(ctx, vp, scene.overlay)
   if (scene.ghosts) {
     ctx.save()
-    ctx.globalAlpha = 0.3
+    ctx.globalAlpha = 0.32
     for (const g of scene.ghosts) drawStone(ctx, vp, g)
     ctx.restore()
   }
   if (scene.altPreview) drawPath(ctx, vp, scene.altPreview, COLORS.altPreview, true)
   if (scene.preview) drawPath(ctx, vp, scene.preview, COLORS.preview, true)
   for (const t of scene.trails ?? [])
-    drawPath(ctx, vp, t.points, t.thrown ? COLORS.trail : COLORS.trailHit)
+    drawPath(
+      ctx,
+      vp,
+      t.points,
+      t.thrown ? COLORS.trail : COLORS.trailHit,
+      false,
+      t.thrown ? 2.5 : 2,
+    )
   for (const stone of scene.stones) drawStone(ctx, vp, stone)
   if (scene.overlay) drawOverlayAbove(ctx, vp, scene.overlay, scene.stones)
 }
