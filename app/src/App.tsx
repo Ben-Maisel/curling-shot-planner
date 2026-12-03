@@ -2,14 +2,13 @@ import { useEffect, useState } from 'react'
 import { GoalPanel } from './components/GoalPanel.tsx'
 import { HelpDialog } from './components/HelpDialog.tsx'
 import { Welcome } from './components/Welcome.tsx'
-import { HouseView } from './components/HouseView.tsx'
 import { PlaybackBar } from './components/PlaybackBar.tsx'
 import { ScoreCard } from './components/ScoreCard.tsx'
+import { SheetArea } from './components/SheetArea.tsx'
 import { SetupPanel } from './components/SetupPanel.tsx'
 import { ThrowPanel } from './components/ThrowPanel.tsx'
 import { TEAM_DOT, TEAM_LABEL } from './components/names.ts'
 import { Panel, Segmented } from './components/ui.tsx'
-import { FULL_SHEET_VIEW } from './render/drawSheet.ts'
 import { DEFAULT_GOAL } from './state/goal.ts'
 import { PRESETS } from './state/presets.ts'
 import { randomPosition } from './state/randomize.ts'
@@ -240,20 +239,10 @@ export default function App() {
       </header>
 
       <main className="flex min-h-0 flex-1 flex-col lg:flex-row">
-        <section className="flex h-[62vh] shrink-0 bg-slate-800 lg:h-auto lg:min-w-0 lg:flex-1">
-          <div className="hidden w-16 shrink-0 md:block" title="Whole sheet">
-            <HouseView view={FULL_SHEET_VIEW} overview />
-          </div>
-          <div className="relative min-w-0 flex-1">
-            <HouseView />
-            <div
-              id="sheet-overlay"
-              className="pointer-events-none absolute top-3 right-3 flex flex-col items-end gap-3"
-            />
-            <PlaybackBar />
-            <Welcome onHelp={() => setHelp(true)} />
-          </div>
-        </section>
+        <SheetArea>
+          <PlaybackBar />
+          <Welcome onHelp={() => setHelp(true)} />
+        </SheetArea>
 
         <aside className="w-full space-y-6 overflow-y-auto border-slate-200 bg-white p-5 lg:w-[380px] lg:shrink-0 lg:border-l">
           <div className="space-y-3">

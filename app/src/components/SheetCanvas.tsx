@@ -1,7 +1,13 @@
 import type { Vec2 } from '@curling/engine'
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { drawScene, HOUSE_END_VIEW, type Scene } from '../render/drawSheet.ts'
-import { fitViewport, toWorld, type Viewport, type WorldRect } from '../render/viewport.ts'
+import {
+  fitViewport,
+  toWorld,
+  type Orientation,
+  type Viewport,
+  type WorldRect,
+} from '../render/viewport.ts'
 
 export interface SheetPointer {
   readonly type: 'down' | 'move' | 'up' | 'leave' | 'context'
@@ -19,7 +25,14 @@ interface Props {
   label?: string
   onPointer?: (e: SheetPointer) => void
   cursor?: string
+  orientation?: Orientation
 }
+
+/**
+ * Canvas pixels per CSS pixel. At least 2, so the sheet stays crisp (smooth arcs,
+ * sharp lines) even on displays that report a pixel ratio of 1, and at most 3.
+ */
+const renderScale = () => Math.min(3, Math.max(2, window.devicePixelRatio || 1))
 
 /** Renders a scene to a canvas that fills its container, sharp on high-DPI screens. */
 export function SheetCanvas({
@@ -28,6 +41,7 @@ export function SheetCanvas({
   label = 'Curling sheet',
   onPointer,
   cursor,
+  orientation = 'vertical',
 }: Props) {
   const containerRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -51,7 +65,7 @@ export function SheetCanvas({
     const ctx = canvas?.getContext('2d')
     if (!canvas || !ctx || size.width === 0 || size.height === 0) return
 
-    const dpr = window.devicePixelRatio || 1
+    const dpr = renderScale()
     const w = Math.round(size.width * dpr)
     const h = Math.round(size.height * dpr)
     if (canvas.width !== w || canvas.height !== h) {
@@ -60,10 +74,10 @@ export function SheetCanvas({
     }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
 
-    const vp = fitViewport(view, size.width, size.height, 12)
+    const vp = fitViewport(view, size.width, size.height, 12, orientation)
     viewportRef.current = vp
     drawScene(ctx, vp, view, scene)
-  }, [scene, view, size])
+  }, [scene, view, size, orientation])
 
   const emit = (type: SheetPointer['type'], e: PointerEvent<HTMLCanvasElement>) => {
     const vp = viewportRef.current
