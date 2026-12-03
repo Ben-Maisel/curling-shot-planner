@@ -17,6 +17,7 @@ analysis/.venv/Scripts/python -m pip install -r analysis/requirements.txt
 analysis/.venv/Scripts/python analysis/calibrate.py     # ~30 s -> results/calibration.json, figures/calibration_*.png
 analysis/.venv/Scripts/python analysis/sensitivity.py   # ~1 min -> results/sensitivity.json, figures/sensitivity_*.png
 analysis/.venv/Scripts/python analysis/curlit.py        # downloads data/ on first run -> results/curlit_shot_types.csv
+analysis/.venv/Scripts/python analysis/landscape.py     # ~1 min -> results/landscape.json, figures/landscape.png
 ```
 
 On Windows, set `PYTHONIOENCODING=utf-8` if the console fails to print Greek letters.
@@ -26,10 +27,12 @@ On Windows, set `PYTHONIOENCODING=utf-8` if the console fails to print Greek let
 | File                             | What                                                                                  |
 | -------------------------------- | ------------------------------------------------------------------------------------- |
 | [CALIBRATION.md](CALIBRATION.md) | Write-up of the calibration, validation and sensitivity results (draft paper section) |
+| [GOALS.md](GOALS.md)             | Goals as loss functions, and what their landscapes look like (draft paper section)    |
 | [references.py](references.py)   | Every reference value used, with its source and assigned uncertainty                  |
 | [jensen.py](jensen.py)           | Jensen & Shegelski's trajectory forms, used as estimators                             |
 | [calibrate.py](calibrate.py)     | Stage A (shape), Stage B (championship level), validation                             |
 | [sensitivity.py](sensitivity.py) | Release-error and parameter-uncertainty analysis                                      |
+| [landscape.py](landscape.py)     | Loss over speed × aim for a draw, takeout, guard and raise                            |
 | [curlit.py](curlit.py)           | Loader and summary of the CurlIT shot data (CSAS 2026)                                |
 | [engine.py](engine.py)           | Python bridge to the TypeScript engine                                                |
 

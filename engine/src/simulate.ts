@@ -19,6 +19,7 @@ import { HALF_WIDTH, LINES } from './sheet.ts'
 import { stoneFromShot, type Shot } from './shot.ts'
 import type { GameState } from './state.ts'
 import { STONE_RADIUS, type Stone, type Team } from './stone.ts'
+import type { Vec2 } from './vec.ts'
 
 export type RemovalReason = 'side' | 'back' | 'hog'
 
@@ -27,6 +28,8 @@ export interface Removal {
   readonly reason: RemovalReason
   /** Simulation time (s) at removal. */
   readonly time: number
+  /** Where the stone's center was when it was removed. */
+  readonly pos: Vec2
 }
 
 export interface CollisionEvent {
@@ -74,6 +77,13 @@ export interface SimResult {
   readonly frames?: readonly Frame[]
   /** Final rotation of each stone in play (rad), for drawing. */
   readonly angles: Readonly<Record<string, number>>
+  /**
+   * Only present when `thrownId` was given: the closest the thrown stone's center
+   * came to each other stone's center (m), sampled at the end of every step while
+   * both were in play. 2 × STONE_RADIUS or less means they touched. Used by goal
+   * losses to say how badly a shot missed.
+   */
+  readonly approach?: Readonly<Record<string, number>>
 }
 
 export const DEFAULT_DT = 0.01
@@ -115,6 +125,18 @@ export const simulate = (initial: GameState, options: SimOptions = {}): SimResul
   const touched = new Set<string>()
   const frames: Frame[] | undefined = frameInterval ? [snapshot(0, bodies)] : undefined
   let nextFrame = frameInterval ?? Infinity
+  const thrownId = options.thrownId
+  const approach: Record<string, number> | undefined = thrownId ? {} : undefined
+  const trackApproach = (): void => {
+    const t = bodies.find((b) => b.id === thrownId)
+    if (!t || !approach) return
+    for (const b of bodies) {
+      if (b === t) continue
+      const d = Math.hypot(b.x - t.x, b.y - t.y)
+      if (!(d >= (approach[b.id] ?? Infinity))) approach[b.id] = d
+    }
+  }
+  trackApproach()
 
   // Per-step scratch: remaining displacement and the velocity at the start/end of
   // what's left of the step, so velocities at an impact can be interpolated.
@@ -216,12 +238,13 @@ export const simulate = (initial: GameState, options: SimOptions = {}): SimResul
       b.vy = v1y[k]!
     }
     time += dt
+    if (approach) trackApproach()
 
     // Remove stones that left play.
     if (bodies.some((b) => outReason(b) !== null)) {
       bodies = bodies.filter((b) => {
         const reason = outReason(b)
-        if (reason) removed.push({ id: b.id, reason, time })
+        if (reason) removed.push({ id: b.id, reason, time, pos: { x: b.x, y: b.y } })
         return reason === null
       })
     }
@@ -234,12 +257,11 @@ export const simulate = (initial: GameState, options: SimOptions = {}): SimResul
 
   // Hog-line rule: a thrown stone must come to rest entirely past the far hog
   // line unless it struck another stone.
-  const thrownId = options.thrownId
   if (thrownId && !touched.has(thrownId)) {
     const t = bodies.find((b) => b.id === thrownId)
     if (t && t.y - STONE_RADIUS < LINES.farHogLine) {
       bodies = bodies.filter((b) => b !== t)
-      removed.push({ id: t.id, reason: 'hog', time })
+      removed.push({ id: t.id, reason: 'hog', time, pos: { x: t.x, y: t.y } })
     }
   }
 
@@ -264,6 +286,7 @@ export const simulate = (initial: GameState, options: SimOptions = {}): SimResul
     duration: time,
     frames,
     angles,
+    approach,
   }
 }
 

@@ -1,0 +1,154 @@
+{
+  "grid": {
+    "n_speed": 61,
+    "aim_deg": [
+      -4,
+      4,
+      81
+    ]
+  },
+  "draw": {
+    "cw": {
+      "best_loss": 0.013642681364218917,
+      "best_shot": {
+        "speed": 1.944,
+        "aim_deg": -2.4
+      },
+      "success_cells": 64,
+      "success_area_pct_x_tenth_deg": 9.846153846153497,
+      "success_regions": 1,
+      "strict_local_minima": 1,
+      "zero_loss_plateaus": 0,
+      "most_robust_shot": {
+        "speed": 1.944,
+        "aim_deg": -2.5999999999999996,
+        "margin": 0.615384615384593
+      }
+    },
+    "ccw": {
+      "best_loss": 0.013642681364218813,
+      "best_shot": {
+        "speed": 1.944,
+        "aim_deg": 2.4000000000000004
+      },
+      "success_cells": 64,
+      "success_area_pct_x_tenth_deg": 9.846153846153497,
+      "success_regions": 1,
+      "strict_local_minima": 1,
+      "zero_loss_plateaus": 0,
+      "most_robust_shot": {
+        "speed": 1.944,
+        "aim_deg": 2.3000000000000007,
+        "margin": 0.615384615384593
+      }
+    }
+  },
+  "takeout": {
+    "cw": {
+      "best_loss": 0.0,
+      "best_shot": {
+        "speed": 2.026666666666667,
+        "aim_deg": -2.8
+      },
+      "success_cells": 641,
+      "success_area_pct_x_tenth_deg": 610.476190476195,
+      "success_regions": 1,
+      "strict_local_minima": 0,
+      "zero_loss_plateaus": 1,
+      "most_robust_shot": {
+        "speed": 2.7466666666666666,
+        "aim_deg": -1.2999999999999998,
+        "margin": 6.000000000000005
+      }
+    },
+    "ccw": {
+      "best_loss": 0.0,
+      "best_shot": {
+        "speed": 2.026666666666667,
+        "aim_deg": 0.7000000000000002
+      },
+      "success_cells": 641,
+      "success_area_pct_x_tenth_deg": 610.476190476195,
+      "success_regions": 1,
+      "strict_local_minima": 0,
+      "zero_loss_plateaus": 1,
+      "most_robust_shot": {
+        "speed": 2.7733333333333334,
+        "aim_deg": -0.2999999999999998,
+        "margin": 6.000000000000005
+      }
+    }
+  },
+  "guard": {
+    "cw": {
+      "best_loss": 0.0026144688388520386,
+      "best_shot": {
+        "speed": 1.8159999999999998,
+        "aim_deg": -2.5
+      },
+      "success_cells": 548,
+      "success_area_pct_x_tenth_deg": 132.66294227187993,
+      "success_regions": 1,
+      "strict_local_minima": 1,
+      "zero_loss_plateaus": 0,
+      "most_robust_shot": {
+        "speed": 1.8116666666666665,
+        "aim_deg": -3.2,
+        "margin": 3.1471135940409445
+      }
+    },
+    "ccw": {
+      "best_loss": 0.0026144688388520386,
+      "best_shot": {
+        "speed": 1.8159999999999998,
+        "aim_deg": 2.5
+      },
+      "success_cells": 548,
+      "success_area_pct_x_tenth_deg": 132.66294227187993,
+      "success_regions": 1,
+      "strict_local_minima": 1,
+      "zero_loss_plateaus": 0,
+      "most_robust_shot": {
+        "speed": 1.8116666666666665,
+        "aim_deg": 1.8000000000000007,
+        "margin": 3.1471135940409445
+      }
+    }
+  },
+  "raise": {
+    "cw": {
+      "best_loss": 0.12740552542792394,
+      "best_shot": {
+        "speed": 1.9483333333333333,
+        "aim_deg": -0.7999999999999998
+      },
+      "success_cells": 2,
+      "success_area_pct_x_tenth_deg": 1.3026819923371653,
+      "success_regions": 2,
+      "strict_local_minima": 1,
+      "zero_loss_plateaus": 0,
+      "most_robust_shot": {
+        "speed": 1.9341666666666666,
+        "aim_deg": -0.8999999999999999,
+        "margin": 0.6513409961685821
+      }
+    },
+    "ccw": {
+      "best_loss": 0.26415386899395604,
+      "best_shot": {
+        "speed": 1.9483333333333333,
+        "aim_deg": 2.3000000000000007
+      },
+      "success_cells": 1,
+      "success_area_pct_x_tenth_deg": 0.6513409961685827,
+      "success_regions": 1,
+      "strict_local_minima": 1,
+      "zero_loss_plateaus": 0,
+      "most_robust_shot": {
+        "speed": 1.9483333333333333,
+        "aim_deg": 2.3000000000000007,
+        "margin": 0.6513409961685821
+      }
+    }
+  }
+}
