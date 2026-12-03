@@ -95,15 +95,15 @@ Implemented in `engine/src/optimize.ts`; write-up in `analysis/OPTIMIZER.md`.
 
 ### Phase 6: UI / UX (≈ 4–5 days, overlaps with phases 2–5)
 
-- [ ] **Layout:** large canvas of the house + the far end of the sheet, side panel for controls, clean minimal theme (ice white / slate, team colors red & yellow)
-- [ ] **Setup mode:** click to place stones, drag to move them, right-click/delete to remove, team toggle, "randomize" (realistic distributions, not uniform), presets of common situations, clear
-- [ ] **Goal mode:** choose a goal type, then click a target spot / pick a stone; visual overlay of the goal
-- [ ] **Solve:** button → progress indicator → list of candidate shots (spin icon, weight label like "draw / hack weight / peel", success %)
-- [ ] **Playback:** animate the chosen shot with real-time / 2× / slow-mo, a scrubber, trajectory trails, and a curl path preview
-- [ ] **Manual mode:** user sets v0 / angle / spin with sliders and throws it themselves (great for demoing and debugging physics)
-- [ ] **Explainability:** heatmap of loss or success probability over (v0, angle) for the chosen spin. It looks good, helps the paper, and shows where the shot is forgiving
-- [ ] Shareable state in the URL (encode stones + goal), so a link reproduces a scenario
-- [ ] Responsive enough for a laptop + tablet; keyboard shortcuts; undo/redo
+- [x] **Layout:** house view + whole-sheet strip, side panel with Setup / Plan / Throw tabs; stacks on tablets and phones
+- [x] **Setup mode:** click to place, drag to move, right-click / Delete to remove, team toggle with stone counts, "Randomize" drawn from where stones lie in real games (aggregate CurlIT counts), 7 preset situations with fitting goals, clear
+- [x] **Goal mode:** 8 goal types; click a stone to target it, click the ice to set a spot, shift-click to protect; overlay of target ring, spot with tolerance, guard area and protected stones
+- [x] **Solve:** progress and cancel; suggested shots with turn, weight name, hog-to-hog time and success %; hover previews a suggestion's path, click loads it
+- [x] **Playback:** 0.25×–8×, play / pause / replay, scrubber, trails for every stone that moved; score and goal show the pre-throw position until the replay ends
+- [x] **Manual mode:** speed / aim / turn sliders with arrow-key nudges, dashed path and ghost stones where everything would stop
+- [x] **Explainability:** "how forgiving" map of success over speed ±5% × aim ±0.6° around the chosen shot, with 1σ / 2σ release-error ellipses
+- [x] Shareable state in the URL hash (stones in cm, team, goal); Share copies the link
+- [x] Keyboard shortcuts (`?` lists them); undo/redo of every edit and throw
 
 ### Phase 7: Batch experiments for the paper (≈ 2 days)
 

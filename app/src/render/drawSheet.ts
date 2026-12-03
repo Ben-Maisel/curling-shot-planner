@@ -5,6 +5,7 @@ import {
   STONE_RADIUS,
   TEE_TO_BACK,
   inch,
+  type Region,
   type Team,
   type Vec2,
 } from '@curling/engine'
@@ -23,7 +24,14 @@ export const COLORS = {
   graniteDark: '#5f666f',
   team: { red: '#d94a4a', yellow: '#e8c547' } satisfies Record<Team, string>,
   trail: 'rgba(15, 23, 42, 0.55)',
+  trailHit: 'rgba(100, 116, 139, 0.45)',
   preview: 'rgba(47, 111, 179, 0.9)',
+  altPreview: 'rgba(217, 119, 6, 0.9)',
+  goal: '#ea580c',
+  goalFill: 'rgba(234, 88, 12, 0.12)',
+  protect: '#16a34a',
+  selected: '#0f172a',
+  hover: 'rgba(15, 23, 42, 0.45)',
 } as const
 
 /** What the renderer needs to draw a stone. */
@@ -204,12 +212,113 @@ export const drawPath = (
   ctx.restore()
 }
 
+export interface TrailLine {
+  readonly points: readonly Vec2[]
+  /** The thrown stone's trail is drawn darker than the stones it moved. */
+  readonly thrown: boolean
+}
+
+/** Goal and selection markers drawn on top of the sheet. */
+export interface Overlay {
+  /** A target spot with its tolerance radius (m). */
+  readonly spot?: { readonly pos: Vec2; readonly radius: number }
+  /** A target area (guard). */
+  readonly region?: Region
+  /** The stone the goal is about. */
+  readonly targetId?: string
+  /** Stones that must not move. */
+  readonly protectIds?: readonly string[]
+  readonly selectedId?: string
+  readonly hoverId?: string
+}
+
 export interface Scene {
   readonly stones: readonly DrawableStone[]
-  /** Path already travelled by the thrown stone (solid). */
-  readonly trail?: readonly Vec2[]
+  /** Paths already travelled during playback (solid). */
+  readonly trails?: readonly TrailLine[]
   /** Predicted path of the shot being aimed (dashed). */
   readonly preview?: readonly Vec2[]
+  /** Predicted path of a suggested shot under the pointer (dashed, second color). */
+  readonly altPreview?: readonly Vec2[]
+  /** Where stones would end up after the previewed shot (faint). */
+  readonly ghosts?: readonly DrawableStone[]
+  readonly overlay?: Overlay
+}
+
+const drawRing = (
+  ctx: CanvasRenderingContext2D,
+  vp: Viewport,
+  p: Vec2,
+  extraPx: number,
+  color: string,
+  width: number,
+  dash: number[] = [],
+) => {
+  const c = toScreen(vp, p)
+  ctx.save()
+  ctx.strokeStyle = color
+  ctx.lineWidth = width
+  ctx.setLineDash(dash)
+  ctx.beginPath()
+  ctx.arc(c.x, c.y, STONE_RADIUS * vp.scale + extraPx, 0, Math.PI * 2)
+  ctx.stroke()
+  ctx.restore()
+}
+
+const drawOverlayBelow = (ctx: CanvasRenderingContext2D, vp: Viewport, o: Overlay) => {
+  if (o.region) {
+    const a = toScreen(vp, { x: o.region.xMin, y: o.region.yMax })
+    const b = toScreen(vp, { x: o.region.xMax, y: o.region.yMin })
+    ctx.save()
+    ctx.fillStyle = COLORS.goalFill
+    ctx.fillRect(a.x, a.y, b.x - a.x, b.y - a.y)
+    ctx.strokeStyle = COLORS.goal
+    ctx.setLineDash([6, 4])
+    ctx.lineWidth = 1.5
+    ctx.strokeRect(a.x, a.y, b.x - a.x, b.y - a.y)
+    ctx.restore()
+  }
+  if (o.spot) {
+    const c = toScreen(vp, o.spot.pos)
+    const r = o.spot.radius * vp.scale
+    ctx.save()
+    ctx.fillStyle = COLORS.goalFill
+    ctx.strokeStyle = COLORS.goal
+    ctx.lineWidth = 1.5
+    ctx.setLineDash([6, 4])
+    ctx.beginPath()
+    ctx.arc(c.x, c.y, r, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.stroke()
+    ctx.setLineDash([])
+    const k = Math.max(6, r * 0.35)
+    ctx.beginPath()
+    ctx.moveTo(c.x - k, c.y)
+    ctx.lineTo(c.x + k, c.y)
+    ctx.moveTo(c.x, c.y - k)
+    ctx.lineTo(c.x, c.y + k)
+    ctx.stroke()
+    ctx.restore()
+  }
+}
+
+const drawOverlayAbove = (
+  ctx: CanvasRenderingContext2D,
+  vp: Viewport,
+  o: Overlay,
+  stones: readonly DrawableStone[],
+) => {
+  const at = new Map(stones.map((s) => [s.id, s]))
+  for (const id of o.protectIds ?? []) {
+    const s = at.get(id)
+    if (s) drawRing(ctx, vp, s, 3, COLORS.protect, 2.5)
+  }
+  const target = o.targetId && at.get(o.targetId)
+  if (target) drawRing(ctx, vp, target, 4, COLORS.goal, 3)
+  const hover = o.hoverId && at.get(o.hoverId)
+  if (hover && hover.id !== o.selectedId) drawRing(ctx, vp, hover, 2, COLORS.hover, 2)
+  const selected = o.selectedId && at.get(o.selectedId)
+  if (selected) drawRing(ctx, vp, selected, 2, COLORS.selected, 2, [4, 3])
 }
 
 export const drawScene = (
@@ -219,7 +328,17 @@ export const drawScene = (
   scene: Scene,
 ): void => {
   drawSheet(ctx, vp, view)
+  if (scene.overlay) drawOverlayBelow(ctx, vp, scene.overlay)
+  if (scene.ghosts) {
+    ctx.save()
+    ctx.globalAlpha = 0.3
+    for (const g of scene.ghosts) drawStone(ctx, vp, g)
+    ctx.restore()
+  }
+  if (scene.altPreview) drawPath(ctx, vp, scene.altPreview, COLORS.altPreview, true)
   if (scene.preview) drawPath(ctx, vp, scene.preview, COLORS.preview, true)
-  if (scene.trail) drawPath(ctx, vp, scene.trail, COLORS.trail)
+  for (const t of scene.trails ?? [])
+    drawPath(ctx, vp, t.points, t.thrown ? COLORS.trail : COLORS.trailHit)
   for (const stone of scene.stones) drawStone(ctx, vp, stone)
+  if (scene.overlay) drawOverlayAbove(ctx, vp, scene.overlay, scene.stones)
 }

@@ -112,3 +112,20 @@ describe('optimize', () => {
     expect(merged.simulations).toBe(parts[0]!.simulations + parts[1]!.simulations)
   })
 })
+
+describe('forgivenessMap', () => {
+  it('maps success around a shot: the center of a good takeout succeeds, far misses fail', async () => {
+    const { forgivenessMap } = await import('./explain.ts')
+    const problem = {
+      state: OPEN_TAKEOUT,
+      goal: takeoutGoal(OPEN_TAKEOUT, 'y1'),
+      team: 'red' as const,
+    }
+    const best = optimize(problem, { turns: ['cw'] }).candidates[0]!
+    const m = forgivenessMap(problem, best.shot, { n: 9, aimSpan: deg(3) })
+    expect(m.success).toHaveLength(9)
+    expect(m.success[4]![4]).toBe(true)
+    expect(m.success.some((row) => row.some((ok) => !ok))).toBe(true)
+    expect(m.speedOffsets[4]).toBeCloseTo(0, 12)
+  })
+})

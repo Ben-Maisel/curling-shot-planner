@@ -13,12 +13,14 @@ the button is at (750, 800), the back line at y = 200, the hog line at y = 2900.
 We verified the scale from the pre-placed mixed-doubles stone (back edge on the
 back of the 4-foot: center 1.52 ft behind the tee, observed at y = 650) and the
 orientation from power-play ends (stones moved to the "right" side have x > 750).
+Stones 1-6 belong to the game's TeamID1 and 7-12 to its TeamID2.
 So, in the engine's frame (meters, origin at the button, +y toward the back line,
 +x to the thrower's right):  x_m = (x - 750) * 0.003048,  y_m = (800 - y) * 0.003048.
 """
 
 from __future__ import annotations
 
+import json
 import sys
 import urllib.request
 from pathlib import Path
@@ -48,6 +50,13 @@ TASKS = {
     11: "Through", 13: "No statistics",
 }
 HANDLES = {0: "cw", 1: "ccw"}
+
+# Aggregate position density for the app's "Randomize" (app/src/data/). Only binned
+# counts are exported, never individual throws.
+APP_DATA = HERE.parent / "app" / "src" / "data" / "position-density.json"
+CELL = 0.25  # m
+X_RANGE = (-2.375, 2.375)
+Y_RANGE = (-6.25, 2.0)  # just past the far hog line to just past the back line
 
 
 def download(force: bool = False) -> None:
@@ -96,6 +105,40 @@ def task_summary(stones: pd.DataFrame) -> pd.DataFrame:
     return out.sort_values("n", ascending=False)
 
 
+def export_density(stones: pd.DataFrame, games: pd.DataFrame, long: pd.DataFrame) -> dict:
+    """Where stones lie, and how many each team has in play, over every snapshot after a throw."""
+    xe = np.arange(X_RANGE[0], X_RANGE[1] + 1e-9, CELL)
+    ye = np.arange(Y_RANGE[0], Y_RANGE[1] + 1e-9, CELL)
+    xe[-1], ye[-1] = X_RANGE[1], Y_RANGE[1]
+    counts, _, _ = np.histogram2d(long.x, long.y, bins=[xe, ye])
+    # Stones 1-6 belong to the game's TeamID1 and 7-12 to TeamID2 (checked: after 99.7% of
+    # throws, the thrower's half gains a stone). Count each side per snapshot.
+    snap = ["CompetitionID", "SessionID", "GameID", "EndID", "ShotID"]
+    long = long.assign(first_half=long.stone <= 6)
+    halves = long.groupby(snap).first_half.agg(a="sum", n="size")
+    rows = stones[snap + ["TeamID"]].merge(games[["CompetitionID", "SessionID", "GameID", "TeamID1"]], on=snap[:3])
+    rows = rows.merge(halves, left_on=snap, right_index=True, how="left").fillna({"a": 0, "n": 0})
+    first = (rows.TeamID == rows.TeamID1).to_numpy()
+    a = rows.a.to_numpy(dtype=int)
+    b = rows.n.to_numpy(dtype=int) - a
+    mine = np.where(first, a, b)
+    theirs = np.where(first, b, a)
+    joint = pd.crosstab(mine, theirs)
+    return {
+        "source": "CurlIT shot data, CSAS 2026 Data Challenge (mixed doubles 2022-2025): aggregate counts only",
+        "cell": CELL,
+        "x0": X_RANGE[0],
+        "y0": Y_RANGE[0],
+        "nx": len(xe) - 1,
+        "ny": len(ye) - 1,
+        # counts[i][j]: stones with x in cell i and y in cell j, over all snapshots
+        "counts": counts.astype(int).tolist(),
+        # stonesInPlay[a][b]: snapshots where the team that just threw had a stones and the other b
+        "stonesInPlay": [[int(joint.at[a, b]) if a in joint.index and b in joint.columns else 0
+                          for b in range(int(theirs.max()) + 1)] for a in range(int(mine.max()) + 1)],
+    }
+
+
 def draw_house(ax) -> None:
     for r, c in [(6 * FT, "#2f6fb3"), (4 * FT, "#64748b"), (2 * FT, "#c8414a"), (0.5 * FT, "#64748b")]:
         ax.add_patch(Circle((0, 0), r, facecolor="none", edgecolor=c, lw=0.9, zorder=3))
@@ -119,6 +162,11 @@ def main() -> None:
     OUT.mkdir(exist_ok=True)
     summary.to_csv(OUT / "curlit_shot_types.csv", index=False)
     print(summary.to_string(index=False))
+
+    density = export_density(stones, d["games"], long)
+    APP_DATA.parent.mkdir(parents=True, exist_ok=True)
+    APP_DATA.write_text(json.dumps(density, separators=(",", ":")))
+    print(f"Wrote {APP_DATA.relative_to(HERE.parent)} ({density['nx']} x {density['ny']} cells)")
 
     # Where stones are after the last throw of each end.
     last = long.groupby(["CompetitionID", "SessionID", "GameID", "EndID"]).ShotID.transform("max")
