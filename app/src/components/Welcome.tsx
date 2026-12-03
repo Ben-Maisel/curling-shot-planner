@@ -42,7 +42,7 @@ export function Welcome({ onHelp }: { onHelp: () => void }) {
     ],
   ]
   return (
-    <div className="fade-in absolute bottom-4 left-4 z-10 w-[310px] space-y-3.5 rounded-2xl bg-slate-950/85 p-4 text-sm shadow-[0_24px_60px_-12px_rgba(0,0,0,0.85)] ring-1 ring-white/10 backdrop-blur-xl">
+    <div className="fade-in absolute bottom-4 left-4 z-10 w-[310px] space-y-3.5 rounded-2xl bg-[#0a101c]/95 p-4 text-sm shadow-[0_24px_60px_-12px_rgba(0,0,0,0.85)] ring-1 ring-white/10">
       <div className="flex items-start justify-between gap-2">
         <h2 className="font-semibold text-white">Plan a curling shot in three steps</h2>
         <button

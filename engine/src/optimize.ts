@@ -4,8 +4,10 @@
  * Search space: hog-line speed v, aim angle θ, turn ∈ {cw, ccw} (spin rate fixed).
  * Each turn is searched separately, in three stages:
  *
- *   1. Grid. A coarse grid over (v, θ), uniform in v² (so roughly uniform in how
- *      far the stone travels) and in θ, simulated with a 20 ms step (positions
+ *   1. Grid. A coarse grid over (v, θ). Speeds are spaced by where the stone
+ *      would stop (`speedGrid`): densely from the guard zone to the back line,
+ *      where a draw's success window is ~1% of speed wide, then coarsely through
+ *      takeout weights. Aims are uniform. Shots are simulated with a 20 ms step (positions
  *      within ~1.5 cm of a fine step). The loss landscapes (analysis/GOALS.md) have
  *      one basin per turn for typical goals, so the grid only has to land in it.
  *   2. Local search. Nelder–Mead from the best few well-separated grid points, at
@@ -26,11 +28,12 @@
  * and 0.1° of aim: about equally consequential errors for a draw.
  */
 import { evaluateShot, type Evaluation, type Goal, type TermResult } from './goals.ts'
-import { shotStats, weightName } from './measure.ts'
+import { shotStats, speedToStopAt, weightName } from './measure.ts'
 import type { PhysicsParams } from './physics.ts'
 import { DEFAULT_SPIN_RATE, type Shot, type Turn } from './shot.ts'
 import type { GameState } from './state.ts'
 import type { Team } from './stone.ts'
+import { LINES } from './sheet.ts'
 import { deg } from './units.ts'
 
 export interface Problem {
@@ -113,8 +116,8 @@ export const OPTIMIZE_DEFAULTS = {
   turns: ['cw', 'ccw'] as readonly Turn[],
   speedRange: [1.5, 4.0] as const,
   aimRange: [deg(-6), deg(6)] as const,
-  grid: [18, 33] as const,
-  seeds: 3,
+  grid: [23, 33] as const,
+  seeds: 4,
   maxEvals: 50,
   topK: 4,
   robustPerTurn: 2,
@@ -130,6 +133,54 @@ const COARSE_DT = 0.02
 const SAME_SHOT = 2.5
 /** Seeds for local search must be at least this far apart (search units). */
 const SEED_SPACING = 6
+
+// --- speed grid ------------------------------------------------------------------
+
+const stopSpeeds = new Map<string, number[]>()
+
+/**
+ * Grid speeds spaced by where the stone would stop on an empty sheet. About two
+ * thirds of the rows stop evenly between just past the far hog line and just
+ * past the back line (every ~0.55 m with 23 rows: 7–8 rows stop in the house);
+ * the rest run evenly from back-line weight up to the top speed.
+ *
+ * Spacing evenly in speed (or v²) instead leaves about one row anywhere in the
+ * house, and a draw's success window is only ~1% of speed wide, so the grid
+ * could miss every draw and hand the local search a worse starting point.
+ * Stop speeds are computed once per set of physics parameters and cached.
+ */
+export const speedGrid = (
+  rows: number,
+  {
+    params,
+    spinRate = DEFAULT_SPIN_RATE,
+    speedRange = OPTIMIZE_DEFAULTS.speedRange,
+  }: {
+    params?: Partial<PhysicsParams>
+    spinRate?: number
+    speedRange?: readonly [number, number]
+  } = {},
+): number[] => {
+  const inPlay = Math.max(2, Math.round(rows * 0.65))
+  const fast = Math.max(1, rows - inPlay)
+  const key = JSON.stringify([params ?? {}, spinRate, inPlay])
+  let slow = stopSpeeds.get(key)
+  if (!slow) {
+    const first = LINES.farHogLine + 0.35
+    const last = LINES.backLine + 0.15
+    slow = Array.from({ length: inPlay }, (_, i) =>
+      speedToStopAt(first + ((last - first) * i) / (inPlay - 1), 'cw', { params, spinRate }),
+    )
+    stopSpeeds.set(key, slow)
+  }
+  const [vMin, vMax] = speedRange
+  const back = slow.at(-1)!
+  const out = [
+    ...slow,
+    ...Array.from({ length: fast }, (_, k) => back + ((vMax - back) * (k + 1)) / fast),
+  ]
+  return [...new Set(out.map((v) => Math.min(vMax, Math.max(vMin, v))))].sort((a, b) => a - b)
+}
 
 // --- release-error samples ---------------------------------------------------
 
@@ -337,10 +388,9 @@ export const optimize = (problem: Problem, options: OptimizeOptions = {}): Optim
     o.onProgress?.(shares.slice(0, stage).reduce((a, b) => a + b, 0) + shares[stage]! * f)
 
   // 1. Grid.
-  const [ns, na] = o.grid
-  const speeds = Array.from({ length: ns }, (_, i) =>
-    Math.sqrt(vMin * vMin + ((vMax * vMax - vMin * vMin) * i) / (ns - 1)),
-  )
+  const [rows, na] = o.grid
+  const speeds = speedGrid(rows, { params: problem.params, spinRate, speedRange: o.speedRange })
+  const ns = speeds.length
   const aims = Array.from({ length: na }, (_, j) => aMin + ((aMax - aMin) * j) / (na - 1))
   const gridPoints: Local[] = []
   o.turns.forEach((turn, ti) => {
@@ -354,10 +404,20 @@ export const optimize = (problem: Problem, options: OptimizeOptions = {}): Optim
   })
 
   // 2. Local search from the best well-separated grid points of each turn.
-  const step = [
-    ((speeds[Math.floor(ns / 2)]! - speeds[Math.floor(ns / 2) - 1]!) / SPEED_UNIT) * 0.5,
-    ((aims[1]! - aims[0]!) / AIM_UNIT) * 0.5,
-  ]
+  // Initial simplex: half the grid spacing around each seed (the speed rows are
+  // uneven: tight through draw weights, wide through takeout weights).
+  const stepAt = (z: readonly number[]) => {
+    const v = z[0]! * SPEED_UNIT
+    const i = speeds.reduce(
+      (best, s, k) => (Math.abs(s - v) < Math.abs(speeds[best]! - v) ? k : best),
+      0,
+    )
+    const gaps = [speeds[i + 1]! - speeds[i]!, speeds[i]! - speeds[i - 1]!].filter(Number.isFinite)
+    return [
+      Math.max(0.5, (Math.min(...gaps) / SPEED_UNIT) * 0.5),
+      ((aims[1]! - aims[0]!) / AIM_UNIT) * 0.5,
+    ]
+  }
   const sorted = [...gridPoints].sort((a, b) => a.loss - b.loss)
   const seeds = o.turns.flatMap((turn) =>
     distinct(
@@ -367,7 +427,7 @@ export const optimize = (problem: Problem, options: OptimizeOptions = {}): Optim
     ),
   )
   const locals: Local[] = seeds.map((seed, k) => {
-    const r = nelderMead((z) => evalShot(toShot(z, seed.turn)).loss, seed.z, step, {
+    const r = nelderMead((z) => evalShot(toShot(z, seed.turn)).loss, seed.z, stepAt(seed.z), {
       maxEvals: o.maxEvals,
     })
     report(1, (k + 1) / seeds.length)

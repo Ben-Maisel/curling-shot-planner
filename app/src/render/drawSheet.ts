@@ -204,6 +204,8 @@ export const drawSheet = (ctx: CanvasRenderingContext2D, vp: Viewport, view: Wor
   ctx.fillRect(sheet.x, sheet.y, sheet.w, sheet.h)
   const pattern = pebblePattern(ctx)
   if (pattern) {
+    // Anchor the pebble to the ice, so it moves with the sheet when the camera pans.
+    pattern.setTransform(new DOMMatrix().translate(vp.originX, vp.originY))
     ctx.fillStyle = pattern
     ctx.fillRect(sheet.x, sheet.y, sheet.w, sheet.h)
   }
