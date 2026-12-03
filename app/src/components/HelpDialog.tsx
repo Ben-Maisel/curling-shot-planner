@@ -40,6 +40,28 @@ export function HelpDialog({ onClose }: { onClose: () => void }) {
           error on, it ranks shots by how often they still work when the throw is slightly off (±1%
           weight, ±0.1° line), so it prefers the safe shot over the perfect one.
         </p>
+        <details className="text-sm text-slate-600">
+          <summary className="cursor-pointer font-medium text-slate-700">About the model</summary>
+          <div className="mt-2 space-y-2 leading-relaxed">
+            <p>
+              Each stone slides with friction that rises slightly as it slows, curls sideways with a
+              force that grows toward the end of its path, and spins down as it travels. Collisions
+              exchange momentum with a measured coefficient of restitution (0.94) and some friction
+              between stones.
+            </p>
+            <p>
+              The shape of the friction and curl laws is fitted to a video-tracked draw (Jensen
+              &amp; Shegelski 2004); their level to championship ice: a draw takes about 15 s
+              hog-to-hog and curls about 1.2 m (Nyberg et al. 2013; Beijing 2022 timing data).
+              Collisions follow high-speed camera measurements (Leung et al. 2026).
+            </p>
+            <p>
+              Success rates assume a release error of 1% in speed and 0.1° in aim, and no sweeping,
+              so they are pessimistic for draws, which sweepers rescue. Random positions follow
+              where stones lie in elite mixed-doubles games (CurlIT data, CSAS 2026 Data Challenge).
+            </p>
+          </div>
+        </details>
         <table className="w-full text-sm">
           <tbody>
             {SHORTCUTS.map(([k, v]) => (

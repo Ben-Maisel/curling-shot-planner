@@ -135,6 +135,46 @@ export const drawSheet = (ctx: CanvasRenderingContext2D, vp: Viewport, view: Wor
   ctx.strokeRect(topLeft.x, topLeft.y, sheetW, sheetH)
 }
 
+/**
+ * Stone bodies (shadow, granite gradient, team cap) are the same for every stone
+ * of a team at a given size, and blurred shadows are slow to paint, so each is
+ * painted once into an offscreen canvas and copied. Only the handle, which
+ * rotates, is drawn each frame.
+ */
+const sprites = new Map<string, HTMLCanvasElement>()
+
+const bodySprite = (team: Team, r: number, dpr: number): HTMLCanvasElement => {
+  const key = `${team}|${r.toFixed(1)}|${dpr}`
+  let sprite = sprites.get(key)
+  if (sprite) return sprite
+  if (sprites.size > 32) sprites.clear()
+  const pad = Math.ceil(r * 0.6)
+  const size = Math.ceil(2 * (r + pad))
+  sprite = document.createElement('canvas')
+  sprite.width = Math.ceil(size * dpr)
+  sprite.height = Math.ceil(size * dpr)
+  const ctx = sprite.getContext('2d')!
+  ctx.scale(dpr, dpr)
+  ctx.translate(size / 2, size / 2)
+  ctx.shadowColor = 'rgba(15, 23, 42, 0.35)'
+  ctx.shadowBlur = r * 0.35
+  ctx.shadowOffsetY = r * 0.12
+  const body = ctx.createRadialGradient(-r * 0.3, -r * 0.3, r * 0.1, 0, 0, r)
+  body.addColorStop(0, COLORS.granite)
+  body.addColorStop(1, COLORS.graniteDark)
+  ctx.beginPath()
+  ctx.arc(0, 0, r, 0, Math.PI * 2)
+  ctx.fillStyle = body
+  ctx.fill()
+  ctx.shadowColor = 'transparent'
+  ctx.beginPath()
+  ctx.arc(0, 0, r * 0.68, 0, Math.PI * 2)
+  ctx.fillStyle = COLORS.team[team]
+  ctx.fill()
+  sprites.set(key, sprite)
+  return sprite
+}
+
 /** Draws one stone: granite body, team-colored cap and a handle showing its rotation. */
 export const drawStone = (
   ctx: CanvasRenderingContext2D,
@@ -160,22 +200,10 @@ export const drawStone = (
     return
   }
 
-  ctx.shadowColor = 'rgba(15, 23, 42, 0.35)'
-  ctx.shadowBlur = r * 0.35
-  ctx.shadowOffsetY = r * 0.12
-  const body = ctx.createRadialGradient(-r * 0.3, -r * 0.3, r * 0.1, 0, 0, r)
-  body.addColorStop(0, COLORS.granite)
-  body.addColorStop(1, COLORS.graniteDark)
-  ctx.beginPath()
-  ctx.arc(0, 0, r, 0, Math.PI * 2)
-  ctx.fillStyle = body
-  ctx.fill()
-  ctx.shadowColor = 'transparent'
-
-  ctx.beginPath()
-  ctx.arc(0, 0, r * 0.68, 0, Math.PI * 2)
-  ctx.fillStyle = COLORS.team[stone.team]
-  ctx.fill()
+  const dpr = ctx.getTransform().a || 1
+  const sprite = bodySprite(stone.team, r, dpr)
+  const size = sprite.width / dpr
+  ctx.drawImage(sprite, -size / 2, -size / 2, size, size)
 
   // Screen y is flipped relative to world y, so a counter-clockwise world
   // rotation is a negative canvas rotation.

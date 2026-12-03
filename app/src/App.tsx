@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { GoalPanel } from './components/GoalPanel.tsx'
 import { HelpDialog } from './components/HelpDialog.tsx'
+import { Welcome } from './components/Welcome.tsx'
 import { HouseView } from './components/HouseView.tsx'
 import { PlaybackBar } from './components/PlaybackBar.tsx'
 import { ScoreCard } from './components/ScoreCard.tsx'
@@ -245,7 +246,12 @@ export default function App() {
           </div>
           <div className="relative min-w-0 flex-1">
             <HouseView />
+            <div
+              id="sheet-overlay"
+              className="pointer-events-none absolute top-3 right-3 flex flex-col items-end gap-3"
+            />
             <PlaybackBar />
+            <Welcome onHelp={() => setHelp(true)} />
           </div>
         </section>
 
