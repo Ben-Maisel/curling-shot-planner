@@ -180,13 +180,12 @@ export const drawSheet = (ctx: CanvasRenderingContext2D, vp: Viewport, view: Wor
     maxY: Math.min(view.maxY, LINES.end),
   })
 
-  // Boards: a soft shadow around the ice.
-  ctx.save()
-  ctx.shadowColor = 'rgba(0, 0, 0, 0.45)'
-  ctx.shadowBlur = 18
-  ctx.fillStyle = COLORS.iceEdge
-  ctx.fillRect(sheet.x, sheet.y, sheet.w, sheet.h)
-  ctx.restore()
+  // Boards: a soft dark edge around the ice (layered strokes; a blur would be slow).
+  for (let i = 1; i <= 6; i++) {
+    ctx.strokeStyle = `rgba(0, 0, 0, ${0.09 - i * 0.012})`
+    ctx.lineWidth = 2
+    ctx.strokeRect(sheet.x - i * 2, sheet.y - i * 2, sheet.w + i * 4, sheet.h + i * 4)
+  }
 
   ctx.save()
   ctx.beginPath()
@@ -370,14 +369,15 @@ export const drawStone = (
   ctx.save()
   ctx.translate(c.x, c.y)
   ctx.rotate(Math.atan2(dir.y, dir.x))
-  ctx.shadowColor = 'rgba(15, 23, 42, 0.35)'
-  ctx.shadowBlur = r * 0.12
-  ctx.shadowOffsetY = r * 0.05
-  ctx.fillStyle = 'rgba(30, 41, 59, 0.82)'
+  // A hard offset shadow, then the bar: no blur, which would be slow every frame.
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.25)'
+  ctx.beginPath()
+  ctx.roundRect(-r * 0.48, -r * 0.07, r * 0.95, r * 0.2, r * 0.1)
+  ctx.fill()
+  ctx.fillStyle = 'rgba(30, 41, 59, 0.85)'
   ctx.beginPath()
   ctx.roundRect(-r * 0.5, -r * 0.1, r * 0.95, r * 0.2, r * 0.1)
   ctx.fill()
-  ctx.shadowColor = 'transparent'
   ctx.fillStyle = 'rgba(255, 255, 255, 0.35)'
   ctx.beginPath()
   ctx.roundRect(-r * 0.46, -r * 0.08, r * 0.86, r * 0.05, r * 0.03)
@@ -528,13 +528,52 @@ const drawOverlayAbove = (
   if (selected) drawRing(ctx, vp, selected, 2, COLORS.selected, 2, [4, 3])
 }
 
+/**
+ * The sheet only changes when the view or canvas size does, so each canvas keeps
+ * its last painted sheet and copies it while nothing has moved. While the view is
+ * moving (the follow camera), every frame is new, so it's painted directly; it is
+ * cached once the same view is asked for twice in a row.
+ */
+const backgrounds = new WeakMap<
+  HTMLCanvasElement,
+  { key: string; image: HTMLCanvasElement | null; pending: string }
+>()
+
+const drawSheetCached = (ctx: CanvasRenderingContext2D, vp: Viewport, view: WorldRect) => {
+  const canvas = ctx.canvas
+  const key = [vp.orientation, vp.scale, vp.originX, vp.originY, canvas.width, canvas.height].join(
+    '|',
+  )
+  const entry = backgrounds.get(canvas) ?? { key: '', image: null, pending: '' }
+  backgrounds.set(canvas, entry)
+  if (entry.key !== key) {
+    if (entry.pending !== key) {
+      entry.pending = key
+      drawSheet(ctx, vp, view)
+      return
+    }
+    const image = entry.image ?? document.createElement('canvas')
+    image.width = canvas.width
+    image.height = canvas.height
+    const g = image.getContext('2d')!
+    g.setTransform(ctx.getTransform())
+    drawSheet(g, vp, view)
+    entry.image = image
+    entry.key = key
+  }
+  ctx.save()
+  ctx.setTransform(1, 0, 0, 1, 0, 0)
+  ctx.drawImage(entry.image!, 0, 0)
+  ctx.restore()
+}
+
 export const drawScene = (
   ctx: CanvasRenderingContext2D,
   vp: Viewport,
   view: WorldRect,
   scene: Scene,
 ): void => {
-  drawSheet(ctx, vp, view)
+  drawSheetCached(ctx, vp, view)
   if (scene.overlay) drawOverlayBelow(ctx, vp, scene.overlay)
   if (scene.ghosts) {
     ctx.save()

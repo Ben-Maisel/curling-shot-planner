@@ -1,5 +1,5 @@
 import type { Vec2 } from '@curling/engine'
-import { useEffect, useRef, useState, type PointerEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type PointerEvent } from 'react'
 import { drawScene, HOUSE_END_VIEW, type Scene } from '../render/drawSheet.ts'
 import {
   fitViewport,
@@ -19,6 +19,8 @@ export interface SheetPointer {
   readonly scale: number
 }
 
+export type Animate = (t: number) => { scene: Scene; view: WorldRect }
+
 interface Props {
   scene: Scene
   view?: WorldRect
@@ -26,6 +28,13 @@ interface Props {
   onPointer?: (e: SheetPointer) => void
   cursor?: string
   orientation?: Orientation
+  /**
+   * While set, the canvas runs its own animation loop: every display frame it
+   * reads `time()` and, if it changed, draws `animate(time())`. React isn't
+   * involved frame to frame, which keeps replays smooth.
+   */
+  animate?: Animate
+  time?: () => number
 }
 
 /**
@@ -42,6 +51,8 @@ export function SheetCanvas({
   onPointer,
   cursor,
   orientation = 'vertical',
+  animate,
+  time,
 }: Props) {
   const containerRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -60,24 +71,49 @@ export function SheetCanvas({
     return () => observer.disconnect()
   }, [])
 
+  const draw = useCallback(
+    (s: Scene, v: WorldRect) => {
+      const canvas = canvasRef.current
+      const ctx = canvas?.getContext('2d')
+      if (!canvas || !ctx || size.width === 0 || size.height === 0) return
+      const dpr = renderScale()
+      const w = Math.round(size.width * dpr)
+      const h = Math.round(size.height * dpr)
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w
+        canvas.height = h
+      }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+      // A follow-camera view is the base view slid along the sheet: same size, same scale.
+      const vp = fitViewport(v, size.width, size.height, 12, orientation)
+      viewportRef.current = vp
+      drawScene(ctx, vp, v, s)
+    },
+    [size, orientation],
+  )
+
+  // Still pictures: redraw when anything changes.
   useEffect(() => {
-    const canvas = canvasRef.current
-    const ctx = canvas?.getContext('2d')
-    if (!canvas || !ctx || size.width === 0 || size.height === 0) return
+    if (!animate) draw(scene, view)
+  }, [animate, draw, scene, view])
 
-    const dpr = renderScale()
-    const w = Math.round(size.width * dpr)
-    const h = Math.round(size.height * dpr)
-    if (canvas.width !== w || canvas.height !== h) {
-      canvas.width = w
-      canvas.height = h
+  // Replays: draw each display frame from the current replay time.
+  useEffect(() => {
+    if (!animate || !time) return
+    let raf = 0
+    let lastT = Number.NaN
+    const loop = () => {
+      const t = time()
+      if (t !== lastT) {
+        lastT = t
+        const f = animate(t)
+        draw(f.scene, f.view)
+      }
+      raf = requestAnimationFrame(loop)
     }
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-
-    const vp = fitViewport(view, size.width, size.height, 12, orientation)
-    viewportRef.current = vp
-    drawScene(ctx, vp, view, scene)
-  }, [scene, view, size, orientation])
+    raf = requestAnimationFrame(loop)
+    return () => cancelAnimationFrame(raf)
+  }, [animate, time, draw])
 
   const emit = (type: SheetPointer['type'], e: PointerEvent<HTMLCanvasElement>) => {
     const vp = viewportRef.current

@@ -49,3 +49,49 @@ export const pathOf = (frames: readonly Frame[], id: string, t = Infinity): Vec2
   }
   return points
 }
+
+/** One stone's recorded path, as parallel arrays for fast lookup during animation. */
+export interface Track {
+  readonly times: Float64Array
+  readonly xs: Float64Array
+  readonly ys: Float64Array
+}
+
+/** Precomputes the path of every stone in the given set, once per throw. */
+export const buildTracks = (
+  frames: readonly Frame[],
+  ids: readonly string[],
+): Map<string, Track> => {
+  const out = new Map<string, Track>()
+  for (const id of ids) {
+    const t: number[] = []
+    const x: number[] = []
+    const y: number[] = []
+    for (const f of frames) {
+      const s = f.stones.find((v) => v.id === id)
+      if (!s) break
+      t.push(f.time)
+      x.push(s.x)
+      y.push(s.y)
+    }
+    out.set(id, { times: Float64Array.from(t), xs: Float64Array.from(x), ys: Float64Array.from(y) })
+  }
+  return out
+}
+
+/** The part of a track up to time t, ending exactly at the interpolated position. */
+export const trackUpTo = (track: Track, t: number): Vec2[] => {
+  const n = track.times.length
+  const pts: Vec2[] = []
+  let i = 0
+  for (; i < n && track.times[i]! <= t; i++) pts.push({ x: track.xs[i]!, y: track.ys[i]! })
+  if (i > 0 && i < n) {
+    const a = i - 1
+    const u = (t - track.times[a]!) / (track.times[i]! - track.times[a]!)
+    pts.push({
+      x: track.xs[a]! + (track.xs[i]! - track.xs[a]!) * u,
+      y: track.ys[a]! + (track.ys[i]! - track.ys[a]!) * u,
+    })
+  }
+  return pts
+}
