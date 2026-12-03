@@ -153,3 +153,30 @@ describe('monteCarlo and bruteForce', () => {
     expect(opt.loss).toBeLessThanOrEqual(bf.best.loss + 1e-9)
   })
 })
+
+describe('regressions', () => {
+  it('finds a draw around a center guard (the grid must resolve draw weights)', () => {
+    // A position reported from the app: a red guard short of the house and a yellow
+    // in the eight-foot. A plain clockwise draw curls past the guard to the button.
+    const state: GameState = {
+      stones: [
+        restingStone('red-1', 'red', vec(0.25, -2.89)),
+        restingStone('yellow-1', 'yellow', vec(-0.6, 0.6)),
+      ],
+    }
+    const r = optimize({ state, goal: drawGoal(), team: 'yellow' }, { noise: null })
+    expect(r.candidates[0]!.success).toBe(true)
+    expect(r.candidates[0]!.loss).toBeLessThan(0.05)
+  })
+
+  it('grid speeds cover the house densely', async () => {
+    const { speedGrid } = await import('./optimize.ts')
+    const { shotStats } = await import('./measure.ts')
+    const speeds = speedGrid(23)
+    const inHouse = speeds.filter((v) => {
+      const y = shotStats({ speed: v, angle: 0, turn: 'cw' }).restY
+      return y !== null && Math.abs(y) <= 1.83
+    })
+    expect(inHouse.length).toBeGreaterThanOrEqual(6)
+  })
+})

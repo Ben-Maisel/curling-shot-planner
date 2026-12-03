@@ -1,6 +1,7 @@
 import { CircleHelp, Crosshair, LayoutGrid, Play, Redo2, Share2, Undo2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { ActionBar } from './components/ActionBar.tsx'
+import { FpsMeter } from './components/FpsMeter.tsx'
 import { GoalPanel } from './components/GoalPanel.tsx'
 import { HelpDialog } from './components/HelpDialog.tsx'
 import { Welcome } from './components/Welcome.tsx'
@@ -23,6 +24,8 @@ import { decodeShared, encodeShared } from './state/url.ts'
   const start = shared ?? PRESETS.find((p) => p.name === 'Crowded house')!
   useApp.setState({ position: start.state, team: start.team, goal: start.goal })
 }
+
+const SHOW_FPS = new URLSearchParams(window.location.search).has('fps')
 
 const MODES: [Mode, string][] = [
   ['setup', 'Setup'],
@@ -324,6 +327,7 @@ export default function App() {
 
           {help && <HelpDialog onClose={() => setHelp(false)} />}
           <Toast message={toast} />
+          {SHOW_FPS && <FpsMeter />}
         </div>
       </PlanProvider>
     </TooltipProvider>

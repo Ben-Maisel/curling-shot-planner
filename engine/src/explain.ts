@@ -3,7 +3,7 @@
  * around a chosen shot (same turn), for the app's explainability map.
  */
 import { evaluateShot } from './goals.ts'
-import type { Problem } from './optimize.ts'
+import { speedGrid, type Problem } from './optimize.ts'
 import type { Shot } from './shot.ts'
 
 export interface ForgivenessMap {
@@ -133,7 +133,8 @@ export interface BruteForceResult {
 }
 
 /**
- * Evaluates every shot on a grid (speeds uniform in v², aims uniform), for
+ * Evaluates every shot on a grid (speeds spaced by where they stop, as in the
+ * optimizer's grid; aims uniform), for
  * checking the optimizer against exhaustive search.
  */
 export const bruteForce = (
@@ -156,9 +157,11 @@ export const bruteForce = (
   let best: BruteForceResult['best'] | null = null
   let successes = 0
   let evaluated = 0
+  // Same stop-spaced speeds as the optimizer's grid, at a finer resolution.
+  const speeds = speedGrid(ns, { params: problem.params, speedRange: [v0, v1] })
   for (const turn of turns) {
-    for (let i = 0; i < ns; i++) {
-      const speed = Math.sqrt(v0 * v0 + ((v1 * v1 - v0 * v0) * i) / (ns - 1))
+    for (let i = 0; i < speeds.length; i++) {
+      const speed = speeds[i]!
       for (let j = 0; j < na; j++) {
         const shot: Shot = { speed, angle: a0 + ((a1 - a0) * j) / (na - 1), turn }
         const e = evaluateShot(problem.goal, problem.state, shot, problem.team, {

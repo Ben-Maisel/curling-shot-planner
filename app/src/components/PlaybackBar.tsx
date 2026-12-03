@@ -16,7 +16,7 @@ export function PlaybackBar() {
   const pct = (t / result.duration) * 100
 
   return (
-    <div className="fade-in absolute inset-x-4 bottom-4 flex items-center gap-3 rounded-2xl bg-slate-950/80 px-3 py-2 text-sm shadow-[0_20px_50px_-12px_rgba(0,0,0,0.8)] ring-1 ring-white/10 backdrop-blur-xl">
+    <div className="fade-in absolute inset-x-4 bottom-4 flex items-center gap-3 rounded-2xl bg-[#0a101c]/95 px-3 py-2 text-sm shadow-[0_20px_50px_-12px_rgba(0,0,0,0.8)] ring-1 ring-white/10">
       <button
         className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white text-slate-900 shadow-[0_0_20px_rgba(255,255,255,0.25)] transition hover:scale-105 active:scale-95"
         onClick={togglePlay}

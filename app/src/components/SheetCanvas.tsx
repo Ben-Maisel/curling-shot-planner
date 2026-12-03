@@ -74,7 +74,8 @@ export function SheetCanvas({
   const draw = useCallback(
     (s: Scene, v: WorldRect) => {
       const canvas = canvasRef.current
-      const ctx = canvas?.getContext('2d')
+      // Opaque: the sheet covers the whole canvas, and an opaque canvas is cheaper to composite.
+      const ctx = canvas?.getContext('2d', { alpha: false })
       if (!canvas || !ctx || size.width === 0 || size.height === 0) return
       const dpr = renderScale()
       const w = Math.round(size.width * dpr)

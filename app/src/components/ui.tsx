@@ -26,7 +26,7 @@ export function Tooltip({
         <RadixTooltip.Content
           side={side}
           sideOffset={6}
-          className="tooltip z-50 max-w-64 rounded-md bg-slate-950/95 px-2.5 py-1.5 text-xs leading-snug text-slate-200 shadow-xl ring-1 ring-white/10 backdrop-blur"
+          className="tooltip z-50 max-w-64 rounded-md bg-[#0a101c] px-2.5 py-1.5 text-xs leading-snug text-slate-200 shadow-xl ring-1 ring-white/10"
         >
           {content}
           <RadixTooltip.Arrow className="fill-slate-950/95" />
@@ -366,7 +366,7 @@ export function Toast({ message }: { message: string | null }) {
     <div
       aria-live="polite"
       className={cx(
-        'pointer-events-none fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-lg bg-slate-900/95 px-4 py-2 text-sm text-slate-100 shadow-2xl ring-1 ring-white/10 backdrop-blur transition-all duration-200',
+        'pointer-events-none fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-lg bg-[#0a101c] px-4 py-2 text-sm text-slate-100 shadow-2xl ring-1 ring-white/10 transition-all duration-200',
         message ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0',
       )}
     >
