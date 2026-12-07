@@ -158,7 +158,10 @@ export function ActionBar() {
   }
 
   return (
-    <div className="space-y-3 border-t border-white/[0.06] bg-[#0d1423]/95 px-5 pt-4 pb-5 backdrop-blur">
+    <div
+      data-tour="action"
+      className="space-y-3 border-t border-white/[0.06] bg-[#0d1423]/95 px-5 pt-4 pb-5 backdrop-blur"
+    >
       <Score />
       {action}
     </div>

@@ -223,56 +223,58 @@ export function GoalPanel() {
       </Section>
 
       {(plan.running || plan.candidates || plan.error) && (
-        <Section
-          title="Suggested shots"
-          aside={
-            plan.result && (
-              <span className="text-[11px] text-slate-500 tabular-nums">
-                {plan.result.simulations.toLocaleString()} sims ·{' '}
-                {(plan.result.elapsedMs / 1000).toFixed(1)} s
-              </span>
-            )
-          }
-        >
-          {plan.error && <p className="text-xs text-rose-300">{plan.error}</p>}
-          {plan.running && (
-            <div className="space-y-2">
-              {[0, 1, 2].map((i) => (
-                <Skeleton key={i} className="h-[62px]" />
-              ))}
-            </div>
-          )}
-          {plan.candidates && (
-            <ul className="space-y-2" onMouseLeave={() => setHoverShot(null)}>
-              {plan.candidates.map((c, i) => (
-                <li key={i} className="space-y-2">
-                  <CandidateCard
-                    c={c}
-                    rank={i}
-                    selected={plan.chosen === i}
-                    onClick={() => plan.pick(c, i)}
-                    onHover={setHoverShot}
-                  />
-                  {plan.chosen === i && plan.forgiveness.state === 'done' && (
-                    <div
-                      className="fade-in"
-                      // Bring the chart into view above the pinned action bar.
-                      ref={(el) => el?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })}
-                    >
-                      <ForgivenessChart
-                        map={plan.forgiveness.map}
-                        successProbability={c.robust?.successProbability}
-                      />
-                    </div>
-                  )}
-                  {plan.chosen === i && plan.forgiveness.state === 'running' && (
-                    <Skeleton className="h-[290px]" />
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
-        </Section>
+        <div data-tour="candidates">
+          <Section
+            title="Suggested shots"
+            aside={
+              plan.result && (
+                <span className="text-[11px] text-slate-500 tabular-nums">
+                  {plan.result.simulations.toLocaleString()} sims ·{' '}
+                  {(plan.result.elapsedMs / 1000).toFixed(1)} s
+                </span>
+              )
+            }
+          >
+            {plan.error && <p className="text-xs text-rose-300">{plan.error}</p>}
+            {plan.running && (
+              <div className="space-y-2">
+                {[0, 1, 2].map((i) => (
+                  <Skeleton key={i} className="h-[62px]" />
+                ))}
+              </div>
+            )}
+            {plan.candidates && (
+              <ul className="space-y-2" onMouseLeave={() => setHoverShot(null)}>
+                {plan.candidates.map((c, i) => (
+                  <li key={i} className="space-y-2">
+                    <CandidateCard
+                      c={c}
+                      rank={i}
+                      selected={plan.chosen === i}
+                      onClick={() => plan.pick(c, i)}
+                      onHover={setHoverShot}
+                    />
+                    {plan.chosen === i && plan.forgiveness.state === 'done' && (
+                      <div
+                        className="fade-in"
+                        // Bring the chart into view above the pinned action bar.
+                        ref={(el) => el?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })}
+                      >
+                        <ForgivenessChart
+                          map={plan.forgiveness.map}
+                          successProbability={c.robust?.successProbability}
+                        />
+                      </div>
+                    )}
+                    {plan.chosen === i && plan.forgiveness.state === 'running' && (
+                      <Skeleton className="h-[290px]" />
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Section>
+        </div>
       )}
     </div>
   )
