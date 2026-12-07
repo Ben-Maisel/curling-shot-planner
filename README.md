@@ -10,6 +10,8 @@ This is a class project for MLDS, Fall 2026, at Northwestern: an app plus a pape
 
 ## Using it
 
+New here? Click **DEMO** at the top for a one-minute guided tour that sets up a position, finds the shot and throws it.
+
 1. **Setup.** Click the ice to place a stone, drag it to move it, and right-click to remove it. You can also load a preset situation or **Randomize**, which draws a position from where stones lie in real elite games.
 2. **Plan.** Pick a goal: draw, guard, take-out, hit and stay, hit and roll, peel, raise, or lie n. Click its target on the sheet, then **Find the shot**. Shift-click any stones that must not move.
 3. **Throw.** Hover a suggestion to preview its path, and click it to load it. Each suggestion comes with a map of how forgiving it is. Then throw it (Space) and scrub through the replay.

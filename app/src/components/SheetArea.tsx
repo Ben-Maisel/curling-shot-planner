@@ -32,6 +32,7 @@ export function SheetArea({ children }: { children?: ReactNode }) {
   return (
     <section
       ref={ref}
+      data-tour="sheet"
       className={`flex h-[62vh] shrink-0 bg-[#0b1220] lg:h-auto lg:min-w-0 lg:flex-1 ${horizontal ? 'flex-col' : 'flex-row'}`}
     >
       <div

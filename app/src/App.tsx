@@ -1,4 +1,13 @@
-import { CircleHelp, Crosshair, LayoutGrid, Play, Redo2, Share2, Undo2 } from 'lucide-react'
+import {
+  CircleHelp,
+  Crosshair,
+  LayoutGrid,
+  Play,
+  Redo2,
+  Share2,
+  Sparkles,
+  Undo2,
+} from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { ActionBar } from './components/ActionBar.tsx'
 import { FpsMeter } from './components/FpsMeter.tsx'
@@ -9,6 +18,7 @@ import { PlaybackBar } from './components/PlaybackBar.tsx'
 import { SheetArea } from './components/SheetArea.tsx'
 import { SetupPanel } from './components/SetupPanel.tsx'
 import { ThrowPanel } from './components/ThrowPanel.tsx'
+import { Tour } from './components/Tour.tsx'
 import { TEAM_DOT, TEAM_LABEL } from './components/names.ts'
 import { PlanProvider } from './components/plan.tsx'
 import { IconButton, Kbd, Segmented, Toast, TooltipProvider } from './components/ui.tsx'
@@ -187,6 +197,7 @@ export default function App() {
   const undo = useApp((s) => s.undo)
   const redo = useApp((s) => s.redo)
   const [help, setHelp] = useState(false)
+  const [tour, setTour] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
 
   usePlaybackClock()
@@ -214,7 +225,7 @@ export default function App() {
         <div className="flex h-full flex-col bg-[#0b1220] text-slate-200">
           <header className="flex h-14 shrink-0 items-center gap-3 border-b border-white/[0.06] bg-[#0d1423]/90 px-4 backdrop-blur sm:px-5">
             <Logo />
-            <div className="min-w-0">
+            <div className="hidden min-w-0 min-[480px]:block">
               <h1 className="truncate text-[15px] font-semibold tracking-tight text-white">
                 Curling Shot Planner
               </h1>
@@ -223,6 +234,8 @@ export default function App() {
               </p>
             </div>
             <div className="ml-auto flex items-center gap-0.5">
+              <DemoButton onClick={() => setTour(true)} />
+              <span className="mx-1.5 h-5 w-px bg-white/10" />
               <IconButton
                 label="Undo"
                 shortcut="Ctrl Z"
@@ -263,10 +276,13 @@ export default function App() {
           <main className="flex min-h-0 flex-1 flex-col lg:flex-row">
             <SheetArea>
               <PlaybackBar />
-              <Welcome onHelp={() => setHelp(true)} />
+              <Welcome onHelp={() => setHelp(true)} onDemo={() => setTour(true)} />
             </SheetArea>
 
-            <aside className="flex w-full flex-col border-white/[0.06] bg-[#0f1626] lg:w-[400px] lg:shrink-0 lg:border-l">
+            <aside
+              data-tour="aside"
+              className="flex w-full flex-col border-white/[0.06] bg-[#0f1626] lg:w-[400px] lg:shrink-0 lg:border-l"
+            >
               <div className="space-y-3 border-b border-white/[0.06] px-5 pt-4 pb-4">
                 <div className="flex items-center gap-3">
                   <span className="text-[11px] font-semibold tracking-[0.08em] text-slate-500 uppercase">
@@ -315,7 +331,7 @@ export default function App() {
                 </nav>
               </div>
 
-              <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5">
+              <div data-tour="panel" className="min-h-0 flex-1 overflow-y-auto px-5 py-5">
                 {mode === 'setup' && <SetupPanel />}
                 {mode === 'plan' && <GoalPanel />}
                 {mode === 'throw' && <ThrowPanel />}
@@ -326,6 +342,7 @@ export default function App() {
           </main>
 
           {help && <HelpDialog onClose={() => setHelp(false)} />}
+          {tour && <Tour onClose={() => setTour(false)} />}
           <Toast message={toast} />
           {SHOW_FPS && <FpsMeter />}
         </div>
@@ -333,6 +350,19 @@ export default function App() {
     </TooltipProvider>
   )
 }
+
+/** The guided demo's button: always glowing, so a first-time visitor can't miss it. */
+const DemoButton = ({ onClick }: { onClick: () => void }) => (
+  <button
+    onClick={onClick}
+    className="demo-button group relative mr-1 inline-flex h-9 items-center gap-2 rounded-full bg-gradient-to-r from-sky-400 via-blue-500 to-indigo-500 px-4 text-[13px] font-bold tracking-[0.14em] text-white shadow-[0_1px_0_rgba(255,255,255,0.35)_inset,0_0_0_1px_rgba(147,197,253,0.5)] transition-transform duration-150 hover:scale-[1.04] active:scale-[0.97]"
+    aria-label="Start the demo: a one-minute guided tour"
+  >
+    <span aria-hidden className="demo-glow" />
+    <Sparkles className="size-4" />
+    DEMO
+  </button>
+)
 
 /** The app mark: a house seen from above. */
 const Logo = () => (

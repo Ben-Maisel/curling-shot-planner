@@ -1,4 +1,5 @@
-/** A first-visit card on the sheet: the three steps, dismissed for good once closed. */
+/** A first-visit card on the sheet: the three steps and the demo, dismissed for good once closed. */
+import { Sparkles } from 'lucide-react'
 import { useState } from 'react'
 import { useApp } from '../state/store.ts'
 
@@ -12,7 +13,7 @@ const seen = () => {
   }
 }
 
-export function Welcome({ onHelp }: { onHelp: () => void }) {
+export function Welcome({ onHelp, onDemo }: { onHelp: () => void; onDemo: () => void }) {
   const [open, setOpen] = useState(() => !seen())
   const setMode = useApp((s) => s.setMode)
   if (!open) return null
@@ -73,14 +74,20 @@ export function Welcome({ onHelp }: { onHelp: () => void }) {
           </li>
         ))}
       </ol>
+      <button
+        className="flex w-full items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-sky-400 via-blue-500 to-indigo-500 py-2 text-sm font-semibold text-white shadow-[0_6px_20px_-6px_rgba(59,130,246,0.9)] transition hover:brightness-110 active:scale-[0.98]"
+        onClick={() => {
+          close()
+          onDemo()
+        }}
+      >
+        <Sparkles className="size-4" /> Watch the 1-minute demo
+      </button>
       <div className="flex justify-between text-xs">
         <button className="text-sky-300 transition hover:text-sky-200" onClick={onHelp}>
           How it works and shortcuts
         </button>
-        <button
-          className="rounded-md bg-white px-3 py-1 font-semibold text-slate-900 transition hover:bg-slate-200 active:scale-95"
-          onClick={close}
-        >
+        <button className="text-slate-400 transition hover:text-white" onClick={close}>
           Got it
         </button>
       </div>
