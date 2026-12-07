@@ -84,7 +84,7 @@ const STEPS: readonly Step[] = [
     targets: ['sheet', 'panel'],
     card: 'beside-panel',
     title: '2. Say what you want',
-    body: 'In Plan, pick a goal. Red wants to take out the yellow stone sitting on the button (orange ring) without moving its own stone beside it (green). Clicking a stone on the sheet changes the target.',
+    body: 'In Plan, pick a goal. Red wants to take out the yellow stone on the button. Click a stone to make it the target (orange ring); Shift-click any stones that must not move (green ring), like Red’s own stone beside it.',
     enter: () => {
       const s = app()
       if (s.position.stones.length < DEMO.state.stones.length)
